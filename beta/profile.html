@@ -1,0 +1,1615 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profilo | AuraVerse</title>
+    <link rel="icon" href="images/aura-nobg.png" type="image/png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&family=DM+Serif+Display&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+    <style>
+        /* ═══════════════════════════════════════════════
+           DESIGN SYSTEM — M3 inspired, soft & rounded
+           (allineato a dashboard.html per coerenza visiva)
+        ═══════════════════════════════════════════════ */
+        :root {
+            --primary:#B23BFF; --on-primary:#ffffff;
+            --primary-container:rgba(178,59,255,0.12); --on-primary-container:#7b1fd6;
+            --gradient:linear-gradient(135deg,#C24BFF,#7A2CFF);
+            --gradient-text:linear-gradient(135deg,#C24BFF 0%,#a855f7 50%,#7A2CFF 100%);
+            --danger:#e5484d; --danger-container:rgba(229,72,77,.1);
+            --success:#2fb344;
+
+            --bg:#f6f4fb; --surface:#ffffff; --surface-1:#faf8fe; --surface-2:rgba(120,60,220,0.045);
+            --surface-hover:rgba(120,60,220,0.06);
+            --text:#1c1b1f; --text-muted:#6c6875; --outline:rgba(28,27,31,0.09); --outline-strong:rgba(178,59,255,0.30);
+
+            --el-1:0 1px 2px rgba(30,10,60,.04), 0 1px 8px rgba(30,10,60,.05);
+            --el-2:0 2px 10px rgba(30,10,60,.08);
+            --el-3:0 12px 36px rgba(30,10,60,.14);
+
+            --r-xs:10px; --r-s:14px; --r-m:18px; --r-l:24px; --r-xl:30px; --r-full:999px;
+
+            --transition:all .22s cubic-bezier(0.2,0,0,1);
+            --sidebar-bg:#ffffff;
+        }
+        @media (prefers-color-scheme:dark) {
+            :root {
+                --bg:#111014; --surface:#1a1820; --surface-1:#1f1d26; --surface-2:rgba(255,255,255,0.045);
+                --surface-hover:rgba(255,255,255,0.055);
+                --text:#f0eef6; --text-muted:#a39dab; --outline:rgba(255,255,255,0.08); --outline-strong:rgba(178,59,255,0.35);
+                --el-1:0 1px 2px rgba(0,0,0,.3), 0 1px 8px rgba(0,0,0,.25);
+                --el-2:0 2px 14px rgba(0,0,0,.35);
+                --el-3:0 16px 40px rgba(0,0,0,.5);
+                --sidebar-bg:#161419;
+                --primary-container:rgba(178,59,255,0.18); --on-primary-container:#d9b3ff;
+                --danger-container:rgba(229,72,77,.16);
+            }
+        }
+        *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+        body{background:var(--bg);color:var(--text);font-family:'Poppins',sans-serif;min-height:100vh;line-height:1.55;-webkit-font-smoothing:antialiased}
+        img{-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
+        ::selection{background:var(--primary-container);color:var(--on-primary-container)}
+        ::-webkit-scrollbar{width:8px;height:8px}
+        ::-webkit-scrollbar-thumb{background:var(--outline);border-radius:var(--r-full)}
+
+        .app-layout{display:grid;grid-template-columns:240px minmax(0,1fr) 300px;min-height:100vh;width:100%;margin:0;position:relative}
+
+        /* SIDEBAR */
+        .sidebar-left{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding:20px 12px;background:var(--sidebar-bg);overflow-y:auto}
+        .logo-wrap{display:flex;align-items:center;gap:10px;padding:8px 12px 20px;text-decoration:none}
+        .logo-wrap img{width:34px;height:34px;border-radius:var(--r-s)}
+        .logo-name{font-size:1.15rem;font-weight:700;color:var(--text)}
+        .logo-name span{background:var(--gradient-text);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+        .nav-links{display:flex;flex-direction:column;gap:2px}
+        .nav-link{display:flex;align-items:center;gap:14px;padding:12px 16px;border-radius:var(--r-full);text-decoration:none;color:var(--text-muted);font-weight:600;font-size:.92rem;transition:var(--transition);border:none;cursor:pointer;background:none;font-family:'Poppins',sans-serif;width:100%;text-align:left}
+        .nav-link i{width:20px;text-align:center;font-size:17px}
+        .nav-link:hover{background:var(--surface-hover);color:var(--text)}
+        .nav-link.active{background:var(--primary-container);color:var(--on-primary-container)}
+        .sidebar-divider{border:none;border-top:1px solid var(--outline);margin:14px 8px}
+        .sidebar-user{margin-top:auto;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--r-full);background:var(--surface-2);cursor:pointer;transition:var(--transition);text-decoration:none}
+        .sidebar-user:hover{background:var(--primary-container)}
+        .sidebar-user img{width:38px;height:38px;border-radius:50%;object-fit:cover;flex-shrink:0}
+        .sidebar-user-info{flex:1;min-width:0}
+        .sidebar-user-name{font-weight:700;font-size:.83rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:4px}
+        .sidebar-user-handle{font-size:.72rem;color:var(--text-muted)}
+
+        /* MAIN */
+        .main-profile{border-left:1px solid var(--outline);border-right:1px solid var(--outline);min-height:100vh;background:var(--surface)}
+
+        /* TOP BAR */
+        .topbar{position:sticky;top:0;background:color-mix(in srgb, var(--surface) 88%, transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--outline);padding:12px 20px;display:flex;align-items:center;gap:16px;z-index:100}
+        .btn-back{width:38px;height:38px;border-radius:50%;background:var(--surface-2);border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text-muted);transition:var(--transition);font-size:14px}
+        .btn-back:hover{background:var(--primary-container);color:var(--primary)}
+        .topbar-info{line-height:1.3}
+        .topbar-name{font-weight:800;font-size:.95rem;display:flex;align-items:center;gap:6px}
+        .topbar-posts{font-size:.7rem;color:var(--text-muted)}
+
+        /* BANNER */
+        .banner{height:150px;background:var(--gradient);position:relative;overflow:hidden}
+        .banner::before{content:'';position:absolute;inset:0;opacity:.1;background:repeating-linear-gradient(45deg, white 0, white 1px, transparent 0, transparent 50%) 0/12px 12px}
+
+        /* PROFILE HEADER */
+        .profile-header{padding:0 20px 20px;border-bottom:1px solid var(--outline)}
+        .avatar-action-row{display:flex;justify-content:space-between;align-items:flex-end;margin-top:-44px;margin-bottom:14px}
+        .avatar-wrap{position:relative}
+        .profile-avatar{width:88px;height:88px;border-radius:50%;object-fit:cover;border:4px solid var(--surface);background:var(--surface);display:block;transition:var(--transition)}
+        .profile-actions{display:flex;gap:8px;align-items:center}
+        .btn-follow-main{padding:10px 24px;border-radius:var(--r-full);background:var(--text);color:var(--bg);border:none;font-weight:800;font-size:.875rem;cursor:pointer;font-family:'Poppins',sans-serif;transition:var(--transition)}
+        .btn-follow-main:hover{filter:brightness(1.15)}
+        .btn-follow-main.following{background:none;color:var(--text);border:1.5px solid var(--outline-strong)}
+        .btn-follow-main.following:hover{border-color:var(--danger);color:var(--danger);background:var(--danger-container)}
+        .btn-edit-main{padding:10px 24px;border-radius:var(--r-full);border:1.5px solid var(--outline-strong);background:none;color:var(--text);font-weight:700;font-size:.875rem;cursor:pointer;font-family:'Poppins',sans-serif;transition:var(--transition)}
+        .btn-edit-main:hover{background:var(--primary-container);color:var(--primary);border-color:var(--primary)}
+
+        .profile-name-row{display:flex;align-items:center;gap:8px;margin-bottom:2px}
+        .profile-name{font-size:1.25rem;font-weight:900;letter-spacing:-.02em;display:flex;align-items:center;gap:6px}
+        .verified-icon{color:var(--primary);font-size:16px;cursor:pointer;transition:transform .2s}
+        .verified-icon:hover{transform:scale(1.15)}
+
+        .badge-pill{display:inline-flex;align-items:center;gap:6px;padding:3px 11px;border-radius:var(--r-full);font-size:.7rem;font-weight:700;background:var(--primary-container);color:var(--on-primary-container);margin-left:4px}
+
+        .profile-handle{font-size:.875rem;color:var(--text-muted);margin-bottom:10px}
+        .profile-bio{font-size:.9rem;line-height:1.6;margin-bottom:16px;font-weight:300;max-width:480px;white-space:pre-wrap;word-break:break-word}
+        .profile-bio .hashtag,.profile-bio .mention,.post-content .hashtag,.post-content .mention{color:var(--primary);font-weight:500;cursor:pointer}
+        .profile-stats{display:flex;gap:8px;font-size:.875rem}
+        .pstat{cursor:pointer;padding:6px 10px;border-radius:var(--r-s);transition:var(--transition)}
+        .pstat:hover{background:var(--surface-hover)}
+        .pstat strong{font-weight:800;margin-right:3px}
+        .pstat span{color:var(--text-muted)}
+        .pstat:hover strong{color:var(--primary)}
+
+        /* TABS */
+        .profile-tabs{display:flex;border-bottom:1px solid var(--outline)}
+        .profile-tab{flex:1;padding:15px;text-align:center;font-weight:700;font-size:.86rem;color:var(--text-muted);cursor:pointer;position:relative;transition:var(--transition);border:none;background:none;font-family:'Poppins',sans-serif}
+        .profile-tab.active{color:var(--text)}
+        .profile-tab.active::after{content:'';position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:36px;height:3px;border-radius:var(--r-full);background:var(--gradient)}
+        .profile-tab:hover:not(.active){background:var(--surface-hover)}
+
+        /* SONDAGGIO */
+        .poll-card{margin-bottom:12px;border:1px solid var(--outline);border-radius:var(--r-m);overflow:hidden;background:var(--surface)}
+        .poll-option{position:relative;padding:11px 14px;cursor:pointer;transition:background .2s;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--outline)}
+        .poll-option:last-child{border-bottom:none}
+        .poll-option:hover{background:var(--surface-hover)}
+        .poll-option.voted{cursor:default}
+        .poll-option.voted:hover{background:transparent}
+        .poll-fill{position:absolute;inset:0;background:var(--primary-container);transition:width .6s cubic-bezier(0.4,0,0.2,1)}
+        .poll-option-text{position:relative;font-size:.875rem;font-weight:500;display:flex;align-items:center;gap:6px}
+        .poll-option-pct{position:relative;font-size:.75rem;font-weight:700;color:var(--primary)}
+        .poll-option.winner .poll-fill{background:rgba(178,59,255,.22)}
+        .poll-option.my-vote .poll-option-text::before{content:'✓';color:var(--primary);font-weight:900;font-size:.8rem}
+        .poll-footer{padding:9px 14px;font-size:.72rem;color:var(--text-muted);display:flex;gap:12px}
+
+        /* IMAGE VIEWER */
+        .image-viewer-content{width:100%;height:100%;display:flex;flex-direction:column}
+        .viewer-topbar{padding:15px 20px;display:flex;justify-content:space-between;align-items:center;background:rgba(0,0,0,0.4);z-index:10;border-bottom:1px solid rgba(255,255,255,0.1)}
+        .viewer-actions{display:flex;gap:10px}
+        .image-scroll-container{flex:1;overflow:auto;display:flex;align-items:center;justify-content:center;position:relative}
+        #viewer-img{max-width:95%;max-height:95%;transition:transform .2s cubic-bezier(0.4,0,0.2,1);cursor:grab;user-select:none}
+        #viewer-img:active{cursor:grabbing}
+
+        /* PENSIERO BUBBLE */
+        .pensiero-bubble{position:absolute;top:-14px;left:50%;transform:translateX(-50%);background:var(--surface);border:1.5px solid var(--outline-strong);border-radius:var(--r-l);padding:5px 12px;font-size:.65rem;font-weight:700;white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis;box-shadow:var(--el-1);color:var(--text);pointer-events:none;text-align:center;line-height:1.2;z-index:10}
+        .pensiero-bubble::after{content:'';position:absolute;bottom:-6px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:6px solid var(--outline-strong)}
+
+        /* POSTS */
+        .feed-loading{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 20px;gap:12px;color:var(--text-muted)}
+        .spinner{width:26px;height:26px;border:2.5px solid var(--outline);border-top-color:var(--primary);border-radius:50%;animation:spin .7s linear infinite}
+        @keyframes spin{to{transform:rotate(360deg)}}
+
+        .post-card{padding:16px 20px;border-bottom:1px solid var(--outline);display:flex;gap:13px;cursor:pointer;transition:background .18s;animation:fadeUp .35s ease both}
+        .post-card:hover{background:var(--surface-hover)}
+        @keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+        .post-avatar{width:44px;height:44px;border-radius:50%;object-fit:cover;flex-shrink:0}
+        .post-body{flex:1;min-width:0}
+        .post-header{display:flex;align-items:center;gap:5px;margin-bottom:3px;flex-wrap:wrap}
+        .post-name{font-weight:700;font-size:.9rem;display:flex;align-items:center;gap:4px}
+        .post-handle{color:var(--text-muted);font-size:.82rem}
+        .post-time{color:var(--text-muted);font-size:.82rem;margin-left:auto}
+        .post-content{font-size:.94rem;line-height:1.55;margin-bottom:10px;word-break:break-word;white-space:pre-wrap}
+        .post-media{width:100%;max-width:100%;max-height:min(420px,58vh);border-radius:var(--r-l);height:auto;display:block;margin-bottom:10px;border:1px solid var(--outline);object-fit:contain;object-position:center;background:var(--surface-2)}
+
+        .post-actions{display:flex;gap:2px;margin-left:-10px}
+        .post-action{display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:var(--r-full);border:none;background:none;color:var(--text-muted);font-size:.8rem;font-weight:600;font-family:'Poppins',sans-serif;cursor:pointer;transition:var(--transition)}
+        .post-action i{font-size:14px}
+        .post-action:hover{background:var(--primary-container);color:var(--primary)}
+        .post-action.liked{color:var(--danger)}
+        .post-action.liked:hover{background:var(--danger-container)}
+        .post-action.reposted{color:var(--success)}
+        .post-action.reposted:hover{background:rgba(47,179,68,.1)}
+        .post-action.danger:hover{background:var(--danger-container);color:var(--danger)}
+        .post-action.liked i{animation:heartPop .35s cubic-bezier(0.34,1.56,0.64,1)}
+        @keyframes heartPop{0%{transform:scale(1)}50%{transform:scale(1.4)}100%{transform:scale(1)}}
+
+        /* EMPTY */
+        .empty-state{text-align:center;padding:70px 32px}
+        .empty-state-icon{font-size:2.8rem;margin-bottom:16px;display:block;background:var(--gradient-text);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+        .empty-state h3{font-size:1.1rem;font-weight:800;margin-bottom:8px}
+        .empty-state p{font-size:.875rem;color:var(--text-muted);font-weight:300}
+
+        /* RIGHT SIDEBAR */
+        .sidebar-right{position:sticky;top:0;height:100vh;overflow-y:auto;padding:20px 16px;display:flex;flex-direction:column;gap:16px}
+        .widget-r{background:var(--surface-2);border-radius:var(--r-l);padding:20px}
+        .widget-r-title{font-size:1.05rem;font-weight:800;margin-bottom:14px}
+
+        .follow-item{display:flex;align-items:center;gap:10px;padding:8px 0}
+        .follow-item img{width:38px;height:38px;border-radius:50%;object-fit:cover}
+        .follow-info{flex:1;min-width:0}
+        .follow-name{font-weight:700;font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:4px}
+        .follow-handle{font-size:.72rem;color:var(--text-muted)}
+        .btn-follow{padding:7px 16px;border-radius:var(--r-full);border:none;background:var(--text);color:var(--bg);font-weight:700;font-size:.72rem;cursor:pointer;font-family:'Poppins',sans-serif;transition:var(--transition)}
+        .btn-follow:hover{filter:brightness(1.15)}
+        .btn-follow.following{background:none;border:1.5px solid var(--outline-strong);color:var(--text)}
+
+        /* MODALS */
+        .modal-overlay{position:fixed;inset:0;background:rgba(20,10,30,.55);backdrop-filter:blur(8px);z-index:500;display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity .3s ease}
+        .modal-overlay.open{opacity:1;pointer-events:all}
+        .post-modal{background:var(--surface);border-radius:var(--r-xl);max-width:600px;width:100%;max-height:85vh;overflow-y:auto;box-shadow:var(--el-3);transform:translateY(16px) scale(.97);transition:transform .3s cubic-bezier(0.34,1.56,0.64,1)}
+        .modal-overlay.open .post-modal{transform:translateY(0) scale(1)}
+        .modal-topbar{position:sticky;top:0;background:var(--surface);border-bottom:1px solid var(--outline);padding:14px 20px;display:flex;align-items:center;gap:14px;z-index:10;border-radius:var(--r-xl) var(--r-xl) 0 0}
+        .modal-body{padding:20px}
+        .modal-author-row{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+        .modal-author-row img{width:52px;height:52px;border-radius:50%;object-fit:cover}
+        .modal-author-name{font-weight:800;font-size:1rem;display:flex;align-items:center;gap:5px}
+        .modal-author-handle{font-size:.8rem;color:var(--text-muted)}
+        .modal-content{font-size:1.15rem;line-height:1.6;margin-bottom:16px;white-space:pre-wrap;word-break:break-word}
+        .modal-meta{display:flex;align-items:center;gap:6px;color:var(--text-muted);font-size:.82rem;padding:12px 0;border-top:1px solid var(--outline);border-bottom:1px solid var(--outline);margin-bottom:14px}
+        .modal-stats{display:flex;gap:20px;padding:12px 0;border-bottom:1px solid var(--outline);margin-bottom:14px}
+        .modal-stat{font-size:.875rem;color:var(--text-muted)}
+        .modal-stat strong{color:var(--text);font-weight:800}
+        .modal-actions{display:flex;justify-content:space-around;border-bottom:1px solid var(--outline);padding-bottom:14px;margin-bottom:14px}
+        .comments-section{padding:0 20px 20px}
+        .comment-input-row{display:flex;gap:12px;align-items:flex-start;margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid var(--outline)}
+        .comment-input-row img{width:36px;height:36px;border-radius:50%;object-fit:cover;flex-shrink:0}
+        .comment-ta{flex:1;background:none;border:none;color:var(--text);font-family:'Poppins',sans-serif;font-size:.875rem;resize:none;min-height:36px;outline:none;line-height:1.5;padding-top:4px}
+        .comment-ta::placeholder{color:var(--text-muted)}
+        .btn-comment{align-self:flex-end;padding:8px 18px;border-radius:var(--r-full);background:var(--gradient);color:#fff;border:none;font-weight:700;font-size:.75rem;cursor:pointer;font-family:'Poppins',sans-serif}
+        .comment-item{display:flex;gap:12px;margin-bottom:16px;animation:fadeIn .3s ease both}
+        @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+        .comment-item img{width:36px;height:36px;border-radius:50%;object-fit:cover;flex-shrink:0}
+        .comment-bubble{background:var(--surface-2);border-radius:var(--r-m) var(--r-m) var(--r-m) 4px;padding:10px 14px;flex:1}
+        .comment-author{font-weight:700;font-size:.8rem;display:flex;align-items:center;gap:4px}
+        .comment-handle{font-size:.7rem;color:var(--text-muted);margin-bottom:4px}
+        .comment-text{font-size:.85rem;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+
+        /* PENSIERO MODAL */
+        .pensiero-modal-body{padding:28px}
+        .pensiero-author-row{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+        .pensiero-author-row img{width:48px;height:48px;border-radius:50%;object-fit:cover}
+        .pensiero-content-display{font-size:1.3rem;font-weight:600;line-height:1.5;margin-bottom:16px;background:var(--gradient-text);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;word-break:break-word}
+        .pensiero-expires{font-size:.72rem;color:var(--text-muted);display:flex;align-items:center;gap:6px}
+
+        .generic-modal{background:var(--surface);border-radius:var(--r-xl);max-width:460px;width:100%;padding:40px 36px;box-shadow:var(--el-3);transform:translateY(16px) scale(.97);transition:transform .3s cubic-bezier(0.34,1.56,0.64,1);text-align:center}
+        .modal-overlay.open .generic-modal{transform:translateY(0) scale(1)}
+        .username-glyph{font-size:3.2rem;margin-bottom:16px;display:inline-block;color:var(--primary)}
+        .generic-modal h2{font-size:1.4rem;font-weight:900;margin-bottom:8px;letter-spacing:-.02em}
+        .generic-modal p{font-size:.875rem;color:var(--text-muted);font-weight:300;margin-bottom:28px;line-height:1.7}
+        .btn-claim{width:100%;padding:15px;border-radius:var(--r-full);background:var(--gradient);color:#fff;border:none;font-weight:800;font-size:.95rem;cursor:pointer;font-family:'Poppins',sans-serif;box-shadow:var(--el-2);transition:var(--transition)}
+        .btn-claim:hover{transform:translateY(-1px)}
+
+        .list-modal-container{padding:0;overflow:hidden;display:flex;flex-direction:column;max-height:80vh;max-width:500px;text-align:left}
+        .btn-icon{width:38px;height:38px;border-radius:50%;background:var(--surface-2);border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text-muted);transition:var(--transition);font-size:14px}
+        .btn-icon:hover{background:var(--primary-container);color:var(--primary)}
+        .modal-topbar-title{font-weight:800;font-size:1rem}
+
+        .toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--surface);border-radius:var(--r-full);padding:13px 24px;font-size:.875rem;font-weight:600;box-shadow:var(--el-3);z-index:9999;display:flex;align-items:center;gap:10px;transition:transform .4s cubic-bezier(0.34,1.56,0.64,1),opacity .3s;opacity:0;white-space:nowrap}
+        .toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+        .toast.success i{color:var(--success)}
+        .toast.error i{color:var(--danger)}
+        .toast.info i{color:var(--primary)}
+
+        @media (max-width:1100px){.app-layout{grid-template-columns:76px minmax(0,1fr) 280px}.logo-name{display:none}.logo-wrap{padding:6px;justify-content:center}.nav-link span{display:none}.nav-link{justify-content:center;padding:13px}.sidebar-user-info{display:none}}
+        @media (max-width:900px){.app-layout{grid-template-columns:76px minmax(0,1fr)}.sidebar-right{display:none}}
+        @media (max-width:768px){.app-layout{grid-template-columns:1fr}.sidebar-left{position:fixed;bottom:0;left:0;right:0;top:auto;height:auto;flex-direction:row;padding:8px 10px;z-index:400;border-top:1px solid var(--outline);justify-content:space-around;background:var(--sidebar-bg)}.logo-wrap,.sidebar-divider,.sidebar-user{display:none}.nav-links{flex-direction:row;width:100%;justify-content:space-around}.main-profile{border:none}.post-media{max-height:300px}body{padding-bottom:68px}}
+    </style>
+</head>
+<body>
+<div class="app-layout">
+
+    <nav class="sidebar-left">
+        <a href="dashboard.html" class="logo-wrap">
+            <img src="images/auraverse.png" alt="Aura">
+            <span class="logo-name">Aura<span>Verse</span></span>
+        </a>
+        <div class="nav-links">
+            <a class="nav-link" href="dashboard.html"><i class="fa-solid fa-house"></i> <span>Home</span></a>
+            <a class="nav-link" href="dashboard.html"><i class="fa-solid fa-magnifying-glass"></i> <span>Esplora</span></a>
+            <button class="nav-link active"><i class="fa-solid fa-user"></i> <span>Profilo</span></button>
+            <hr class="sidebar-divider" style="width:100%">
+            <a class="nav-link" href="account.html"><i class="fa-solid fa-gear"></i> <span>Impostazioni</span></a>
+        </div>
+        <a class="sidebar-user" href="dashboard.html">
+            <img id="sidebar-avatar" src="images/default.png" alt="">
+            <div class="sidebar-user-info">
+                <div class="sidebar-user-name" id="sidebar-name">...</div>
+                <div class="sidebar-user-handle" id="sidebar-handle">@...</div>
+            </div>
+        </a>
+    </nav>
+
+    <main class="main-profile">
+        <div class="topbar">
+            <button class="btn-back" onclick="history.back()"><i class="fa-solid fa-arrow-left"></i></button>
+            <div class="topbar-info">
+                <div class="topbar-name" id="topbar-name">
+                    <span id="topbar-name-text">Caricamento...</span>
+                </div>
+                <div class="topbar-posts" id="topbar-posts">0 post</div>
+            </div>
+        </div>
+
+        <div class="banner" id="banner"></div>
+
+        <div class="profile-header">
+            <div class="avatar-action-row">
+                <div class="avatar-wrap">
+                    <img class="profile-avatar" id="profile-avatar" src="images/default.png" onerror="this.src='images/default.png'" alt="">
+                </div>
+                <div class="profile-actions" id="profile-actions"></div>
+            </div>
+
+            <div class="profile-name-row">
+                <div class="profile-name">
+                    <span id="profile-name">—</span>
+                    <span id="verified-icon"></span>
+                </div>
+                <span id="badge-pill"></span>
+            </div>
+            <div class="profile-handle" id="profile-handle">@—</div>
+            <div class="profile-bio" id="profile-bio"></div>
+
+            <div class="profile-stats">
+                <div class="pstat" onclick="openFollowList('following')"><strong id="stat-following">0</strong><span>Seguiti</span></div>
+                <div class="pstat" onclick="openFollowList('followers')"><strong id="stat-followers">0</strong><span>Follower</span></div>
+                <div class="pstat" style="cursor:default;"><strong id="stat-posts">0</strong><span>Post</span></div>
+            </div>
+        </div>
+
+        <div class="profile-tabs">
+            <button class="profile-tab active" onclick="loadTab('posts',this)">Post</button>
+            <button class="profile-tab" onclick="loadTab('reposts',this)">Condivisi</button>
+        </div>
+
+        <div id="posts-container">
+            <div class="feed-loading"><div class="spinner"></div><span>Caricamento...</span></div>
+        </div>
+    </main>
+
+    <aside class="sidebar-right">
+        <div class="widget-r">
+            <div class="widget-r-title">✨ Potrebbe piacerti</div>
+            <div id="suggested-list"><div style="color:var(--text-muted);font-size:.82rem;text-align:center;">Caricamento...</div></div>
+        </div>
+    </aside>
+</div>
+
+<div class="modal-overlay" id="postModal">
+    <div class="post-modal">
+        <div class="modal-topbar">
+            <button class="btn-icon" onclick="closeModal()"><i class="fa-solid fa-xmark"></i></button>
+            <span class="modal-topbar-title">Post</span>
+        </div>
+        <div class="modal-body">
+            <div class="modal-author-row">
+                <img id="m-avatar" src="images/default.png">
+                <div>
+                    <div class="modal-author-name" id="m-name">—</div>
+                    <div class="modal-author-handle" id="m-handle">@—</div>
+                </div>
+            </div>
+            <div class="modal-content" id="m-content"></div>
+            <div id="m-poll-box" style="display:none"></div>
+            <div class="modal-meta"><span id="m-time">—</span><span>·</span><span id="m-views" style="font-weight:600;color:var(--text)">—</span></div>
+            <div class="modal-stats">
+                <div class="modal-stat"><strong id="m-likes">0</strong> Mi piace</div>
+                <div class="modal-stat"><strong id="m-comments">0</strong> Commenti</div>
+                <div class="modal-stat"><strong id="m-reposts">0</strong> Condivisioni</div>
+            </div>
+            <div class="modal-actions">
+                <button class="post-action" id="m-btn-like" onclick="likeModal()"><i class="fa-regular fa-heart"></i></button>
+                <button class="post-action" onclick="document.getElementById('m-comment-input').focus()"><i class="fa-regular fa-comment"></i></button>
+                <button class="post-action" id="m-btn-repost" onclick="repostModal()"><i class="fa-solid fa-retweet"></i></button>
+                <button class="post-action" onclick="shareActive()"><i class="fa-solid fa-arrow-up-from-bracket"></i></button>
+            </div>
+        </div>
+        <div class="comments-section">
+            <div class="comment-input-row">
+                <img id="m-comment-avatar" src="images/default.png">
+                <textarea class="comment-ta" id="m-comment-input" placeholder="Aggiungi un commento..."></textarea>
+                <button class="btn-comment" onclick="postComment()">Rispondi</button>
+            </div>
+            <div id="comments-list"></div>
+        </div>
+    </div>
+</div>
+
+<!-- IMAGE VIEWER MODAL -->
+<div class="modal-overlay" id="imageViewerModal">
+    <div class="image-viewer-content">
+        <div class="viewer-topbar">
+            <button class="btn-icon" onclick="closeImageViewer()"><i class="fa-solid fa-xmark"></i></button>
+            <div class="viewer-actions">
+                <button class="btn-icon" onclick="zoomImage(1.2)" title="Zoom In"><i class="fa-solid fa-magnifying-glass-plus"></i></button>
+                <button class="btn-icon" onclick="zoomImage(0.8)" title="Zoom Out"><i class="fa-solid fa-magnifying-glass-minus"></i></button>
+                <button class="btn-icon" id="btn-download-image" title="Scarica con watermark"><i class="fa-solid fa-download"></i></button>
+            </div>
+        </div>
+        <div class="image-scroll-container" id="image-scroll-container">
+            <img id="viewer-img" src="" alt="" onclick="event.stopPropagation()" oncontextmenu="return false;" draggable="false">
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="verifiedModal">
+    <div class="generic-modal">
+        <div class="username-glyph"><i class="fa-solid fa-circle-check"></i></div>
+        <h2>Account Verificato</h2>
+        <p>Questa spunta indica che l'account è stato autenticato ufficialmente da AuraVerse, confermando l'identità dell'utente o la sua rilevanza all'interno della piattaforma.</p>
+        <button class="btn-claim" onclick="closeVerifiedModal()">Ho capito</button>
+    </div>
+</div>
+
+<!-- PENSIERO MODAL -->
+<div class="modal-overlay" id="pensieroModal">
+    <div class="generic-modal" style="padding:0;text-align:left;overflow:hidden">
+        <div class="modal-topbar">
+            <button class="btn-icon" onclick="closePensieroModal()"><i class="fa-solid fa-xmark"></i></button>
+            <span class="modal-topbar-title">Pensiero</span>
+            <div id="pensiero-modal-actions" style="margin-left:auto;display:flex;gap:8px"></div>
+        </div>
+        <div class="pensiero-modal-body">
+            <div class="pensiero-author-row">
+                <img id="pm-avatar" src="images/default.png">
+                <div>
+                    <div style="font-weight:800;font-size:.95rem" id="pm-name">—</div>
+                    <div style="font-size:.75rem;color:var(--text-muted)" id="pm-handle">@—</div>
+                </div>
+            </div>
+            <div class="pensiero-content-display" id="pm-content"></div>
+            <div class="pensiero-expires" id="pm-expires"><i class="fa-regular fa-clock"></i> <span></span></div>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="listModal">
+    <div class="generic-modal list-modal-container">
+        <div class="modal-topbar">
+            <button class="btn-icon" onclick="closeListModal()"><i class="fa-solid fa-arrow-left"></i></button>
+            <span class="modal-topbar-title" id="list-modal-title">Utenti</span>
+        </div>
+        <div id="list-modal-content" style="overflow-y: auto; padding: 10px 0;"></div>
+    </div>
+</div>
+
+<div class="toast" id="toast"><i id="toast-icon" class="fa-solid fa-check"></i><span id="toast-msg"></span></div>
+
+<script>
+const firebaseConfig = {
+    apiKey: "AIzaSyDsrHAtIh5bsYDHa1wz0LMcmciChAoRikU",
+    authDomain: "myauraid-f03c6.firebaseapp.com",
+    projectId: "myauraid-f03c6",
+    storageBucket: "myauraid-f03c6.appspot.com",
+    messagingSenderId: "190478237725",
+    appId: "1:190478237725:web:0d39907473f511b85a06f4"
+};
+if (!firebase.apps.length) {
+    firebase.initializeApp(firebaseConfig);
+}
+const auth = firebase.auth();
+const db   = firebase.firestore();
+const FieldValue = firebase.firestore.FieldValue;
+
+let me = null;
+let myData = {};
+let myUsername = null;
+let myFollowing = new Set();
+let likedPosts = new Set();
+let repostedPosts = new Set();
+let activePostId = null;
+let activePostData = null;
+/* Unico scrittore per like/repost/commenti/voti/views/follow: Cloudflare Worker */
+const API_BASE = 'https://a-verse-api.aurastudio-italia.workers.dev';
+/* Voto del current user per sondaggio: postId -> indice opzione */
+const myVotes = new Map();
+
+let profileUID = null;
+let profileData = {};
+let profileUsername = null;
+let isOwnProfile = false;
+let isFollowing = false;
+let profileVerified = false;
+let postCount = 0;
+
+const esc = s => String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+function safeAttr(s){return esc(s).replace(/\n/g,' ')}
+function fmtContent(t) {
+    return esc(t)
+        .replace(/(#[\w\u00C0-\u017E]+)/g,'<span class="hashtag" onclick="event.stopPropagation();goTag(\'$1\')">$1</span>')
+        .replace(/(@\w+)/g,'<span class="mention" onclick="event.stopPropagation();goUser(\'$1\')">$1</span>')
+        .replace(/\n/g,'<br>');
+}
+function goTag(tag){ window.location.href = 'dashboard.html?search=' + encodeURIComponent(tag); }
+function goUser(mention){ window.location.href = 'profile.html?user=' + mention.replace('@',''); }
+function fmtTime(date) {
+    if (!date) return '';
+    const d = date.toDate ? date.toDate() : new Date(date);
+    const s = Math.floor((Date.now()-d)/1000);
+    if(s<60)return s+'s';if(s<3600)return Math.floor(s/60)+'m';if(s<86400)return Math.floor(s/3600)+'h';
+    return d.toLocaleDateString('it-IT',{day:'numeric',month:'short'});
+}
+function fullDate(d){return d.toLocaleString('it-IT',{hour:'2-digit',minute:'2-digit',day:'numeric',month:'long',year:'numeric'})}
+
+function vBadge(v) {
+    return v ? ` <i class="verified-icon fa-solid fa-circle-check" onclick="event.stopPropagation();showVerifiedModal()" title="Profilo Verificato"></i>` : '';
+}
+
+let toastTimer;
+function toast(msg, type='success') {
+    const el = document.getElementById('toast');
+    document.getElementById('toast-msg').textContent = msg;
+    const icons={success:'fa-solid fa-check',error:'fa-solid fa-xmark',info:'fa-solid fa-circle-info'};
+    document.getElementById('toast-icon').className = icons[type]||icons.success;
+    el.className = 'toast '+type+' show';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(()=>el.classList.remove('show'), 3200);
+}
+
+/* Helper API: chiama il Worker con il token Firebase dell'utente corrente */
+async function apiFetch(path, method='GET', body=null){
+    const user = auth.currentUser || me;
+    if(!user) throw new Error('Utente non autenticato');
+    const token = await user.getIdToken();
+    const headers = {'Authorization':'Bearer '+token};
+    const opts = {method, headers};
+    if(body !== null && body !== undefined){
+        headers['Content-Type'] = 'application/json';
+        opts.body = JSON.stringify(body);
+    }
+    let res;
+    try{
+        res = await fetch(API_BASE+path, opts);
+    } catch(err){
+        throw new Error('Impossibile contattare il server. Riprova.');
+    }
+    let data = null;
+    try{ data = await res.json(); }catch(_){ data = null; }
+    if(!res.ok){
+        const msg = (data && data.error) ? data.error : 'Errore del server ('+res.status+')';
+        throw new Error(msg);
+    }
+    if(!data) throw new Error('Risposta del server non valida');
+    return data;
+}
+
+const urlParams = new URLSearchParams(window.location.search);
+profileUsername = urlParams.get('user');
+
+auth.onAuthStateChanged(async user => {
+    if (!user) { window.location.href = 'index.html'; return; }
+    me = user;
+    try {
+        const snap = await db.collection('users').doc(user.uid).get();
+        if (snap.exists) myData = snap.data();
+        const nSnap = await db.collection('nicknames').where('uid','==',user.uid).limit(1).get();
+        if (!nSnap.empty) myUsername = nSnap.docs[0].id;
+        setupMySidebar();
+
+        const fSnap = await db.collection('users').doc(me.uid).collection('verse').get();
+        fSnap.forEach(d => myFollowing.add(d.id));
+        await cleanupExpiredPensieri();
+    } catch(e) {}
+    await resolveProfile();
+    loadSuggested();
+});
+
+function setupMySidebar() {
+    const name = `${myData.nome||''} ${myData.cognome||''}`.trim() || 'Utente Aura';
+    const isV = myData.verified === true;
+
+    document.getElementById('sidebar-name').innerHTML = esc(name) + vBadge(isV);
+    document.getElementById('sidebar-handle').textContent = myUsername ? `@${myUsername}` : '—';
+    document.getElementById('sidebar-avatar').src = myData.profileImage || 'images/default.png';
+}
+
+async function resolveProfile() {
+    if (!profileUsername) { showError('Nessun profilo specificato.'); return; }
+    try {
+        const nSnap = await db.collection('nicknames').doc(profileUsername).get();
+        if (!nSnap.exists) { showError('Utente @' + profileUsername + ' non trovato.'); return; }
+        profileUID = nSnap.data().uid;
+        isOwnProfile = profileUID === me?.uid;
+
+        const uSnap = await db.collection('users').doc(profileUID).get();
+        if (!uSnap.exists) { showError('Profilo non trovato.'); return; }
+
+        profileData = uSnap.data();
+        profileVerified = profileData.verified === true;
+
+        await renderProfileHeader();
+        loadTab('posts', document.querySelector('.profile-tab.active'));
+    } catch(e) { showError('Errore: ' + e.message); }
+}
+
+/* ═══════════════════════════════════════════════
+   PENSIERI LOGIC & CLEANUP
+═══════════════════════════════════════════════ */
+async function cleanupExpiredPensieri(){
+    if(!me) return;
+    const now = Date.now();
+    const cutoff = now - 24*60*60*1000;
+    try {
+        const snap = await db.collection('pensieri')
+            .where('uid', '==', me.uid)
+            .get();
+        const batch = db.batch();
+        let found = false;
+        snap.forEach(doc => {
+            const ts = doc.data().timestamp?.toDate().getTime();
+            if(ts && ts < cutoff) { batch.delete(doc.ref); found = true; }
+        });
+        if(found) await batch.commit();
+    } catch(e) { console.error("Errore cleanup pensieri:", e); }
+}
+
+async function viewPensiero(pensieroId, isMine) {
+    const snap = await db.collection('pensieri').doc(pensieroId).get();
+    if(!snap.exists) return;
+    const p = snap.data();
+    const u = profileData;
+    const name = `${u.nome||''} ${u.cognome||''}`.trim();
+    const avatar = u.profileImage || 'images/default.png';
+    const expires = p.timestamp?.toDate();
+
+    const diffMs = expires ? (expires.getTime() + 24*60*60*1000 - Date.now()) : 0;
+    const expiresIn = diffMs > 3600000 ? Math.floor(diffMs/3600000) + "h" : Math.max(0, Math.floor(diffMs/60000)) + "m";
+
+    document.getElementById('pm-avatar').src = avatar;
+    document.getElementById('pm-name').textContent = name;
+    document.getElementById('pm-handle').textContent = '@' + profileUsername;
+    document.getElementById('pm-content').textContent = p.contenuto || '';
+    document.querySelector('#pm-expires span').textContent = `Scade tra ${expiresIn}`;
+
+    const actions = document.getElementById('pensiero-modal-actions');
+    actions.innerHTML = '';
+    if(isMine){
+        const delBtn = document.createElement('button');
+        delBtn.className = 'btn-icon';
+        delBtn.innerHTML = '<i class="fa-solid fa-trash" style="color:var(--danger);"></i>';
+        delBtn.onclick = () => { if(confirm("Eliminare questo pensiero?")) deletePensiero(pensieroId); };
+        actions.appendChild(delBtn);
+    }
+    document.getElementById('pensieroModal').classList.add('open');
+}
+
+async function deletePensiero(pensieroId){
+    try {
+        await db.collection('pensieri').doc(pensieroId).delete();
+        toast('Pensiero eliminato.','success');
+        closePensieroModal();
+        renderProfileHeader();
+    } catch(e) { toast('Errore eliminazione','error'); }
+}
+
+function closePensieroModal(){ document.getElementById('pensieroModal').classList.remove('open'); }
+
+async function renderProfileHeader() {
+    const d = profileData;
+    const name = `${d.nome||''} ${d.cognome||''}`.trim() || 'Utente Aura';
+    const bio = d.bio?.description || '';
+    const avatar = d.profileImage || 'images/default.png';
+    const badge = d.badge || null;
+
+    document.title = `@${profileUsername} | AuraVerse`;
+
+    if (profileVerified) {
+        document.getElementById('verified-icon').innerHTML = vBadge(true);
+        document.getElementById('topbar-name-text').innerHTML = `${esc(name)}${vBadge(true)}`;
+        document.getElementById('topbar-name-text').style.cursor = "pointer";
+        document.getElementById('topbar-name-text').onclick = (e) => {
+            if(e.target.classList.contains('verified-icon')) {
+                e.stopPropagation();
+                showVerifiedModal();
+            }
+        };
+    } else {
+        document.getElementById('verified-icon').innerHTML = '';
+        document.getElementById('topbar-name-text').textContent = name;
+    }
+
+    document.getElementById('profile-name').textContent = name;
+    document.getElementById('profile-handle').textContent = `@${profileUsername}`;
+    document.getElementById('profile-bio').innerHTML = fmtContent(bio);
+    document.getElementById('profile-avatar').src = avatar;
+
+    document.getElementById('badge-pill').innerHTML = badge
+        ? `<span class="badge-pill"><i class="fa-solid fa-star"></i> ${esc(badge)}</span>`
+        : '';
+
+    try {
+        const now = Date.now();
+        const cutoff = firebase.firestore.Timestamp.fromMillis(now - 24*60*60*1000);
+        const pSnap = await db.collection('pensieri')
+            .where('uid', '==', profileUID)
+            .where('timestamp', '>', cutoff)
+            .orderBy('timestamp', 'desc')
+            .limit(1)
+            .get();
+
+        const avatarWrap = document.querySelector('.avatar-wrap');
+        const oldBubble = avatarWrap.querySelector('.pensiero-bubble');
+        if(oldBubble) oldBubble.remove();
+
+        if (!pSnap.empty) {
+            const pData = pSnap.docs[0].data();
+            const bubble = document.createElement('div');
+            bubble.className = 'pensiero-bubble';
+            bubble.textContent = pData.contenuto;
+            avatarWrap.appendChild(bubble);
+
+            avatarWrap.style.cursor = 'pointer';
+            avatarWrap.onclick = () => viewPensiero(pSnap.docs[0].id, isOwnProfile);
+
+            document.getElementById('profile-avatar').style.boxShadow = '0 0 0 3px var(--primary)';
+        } else {
+            avatarWrap.style.cursor = 'default';
+            avatarWrap.onclick = null;
+            document.getElementById('profile-avatar').style.boxShadow = 'none';
+        }
+    } catch (e) {
+        console.error("Errore caricamento pensiero:", e);
+    }
+
+    const followingSnap = await db.collection('users').doc(profileUID).collection('verse').where('type','==','follow').get();
+    let followingCount = followingSnap.size;
+    if(followingCount === 0) {
+        const oldSnap = await db.collection('users').doc(profileUID).collection('verse').get();
+        followingCount = oldSnap.docs.filter(d => d.id !== 'verified').length;
+    }
+    document.getElementById('stat-following').textContent = followingCount;
+    document.getElementById('stat-followers').textContent = d.followerCount || 0;
+
+    const pSnap2 = await db.collection('verse').where('proprietario','==',profileUID).get();
+    postCount = pSnap2.size;
+    document.getElementById('stat-posts').textContent = postCount;
+    document.getElementById('topbar-posts').textContent = postCount + ' post';
+
+    const actEl = document.getElementById('profile-actions');
+    if (isOwnProfile) {
+        actEl.innerHTML = `<button class="btn-edit-main" onclick="window.location.href='account.html'"><i class="fa-solid fa-pen"></i> Modifica profilo</button>`;
+    } else {
+        isFollowing = myFollowing.has(profileUID);
+        actEl.innerHTML = `<button class="btn-follow-main ${isFollowing?'following':''}" id="btn-follow-main" onclick="toggleFollow()">${isFollowing ? 'Seguito ✓' : 'Segui'}</button>`;
+    }
+}
+
+async function toggleFollow() {
+    if (!me || isOwnProfile) return;
+    const btn = document.getElementById('btn-follow-main');
+    if (btn && btn.dataset.busy === '1') return;
+    const wasFollowing = isFollowing;
+    const prevFollowers = parseInt(document.getElementById('stat-followers').textContent) || 0;
+    if (btn) { btn.dataset.busy = '1'; btn.disabled = true; }
+
+    try {
+        const data = await apiFetch('/users/'+encodeURIComponent(profileUID)+'/follow', wasFollowing ? 'DELETE' : 'POST');
+        /* Allineamento allo stato restituito dal server */
+        isFollowing = !!data.following;
+        if (isFollowing) myFollowing.add(profileUID); else myFollowing.delete(profileUID);
+        if (btn) {
+            btn.textContent = isFollowing ? 'Seguito ✓' : 'Segui';
+            btn.classList.toggle('following', isFollowing);
+        }
+        if (typeof data.followerCount === 'number') {
+            document.getElementById('stat-followers').textContent = data.followerCount;
+        }
+        if (data.changed === true) {
+            toast(isFollowing ? `Ora segui @${profileUsername} 👋` : `Non segui più @${profileUsername}`, 'success');
+        }
+    } catch (e) {
+        /* Ripristino stato precedente */
+        isFollowing = wasFollowing;
+        if (wasFollowing) myFollowing.add(profileUID); else myFollowing.delete(profileUID);
+        if (btn) {
+            btn.textContent = wasFollowing ? 'Seguito ✓' : 'Segui';
+            btn.classList.toggle('following', wasFollowing);
+        }
+        document.getElementById('stat-followers').textContent = prevFollowers;
+        toast(e.message || 'Impossibile aggiornare il follow.', 'error');
+    } finally {
+        if (btn) { btn.dataset.busy = ''; btn.disabled = false; }
+    }
+}
+
+async function loadTab(tab, btn) {
+    document.querySelectorAll('.profile-tab').forEach(t => t.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    const c = document.getElementById('posts-container');
+    c.innerHTML = '<div class="feed-loading"><div class="spinner"></div><span>Caricamento...</span></div>';
+
+    try {
+        let snap;
+        if (tab === 'posts') {
+            snap = await db.collection('verse').where('proprietario','==',profileUID).orderBy('timestamp','desc').limit(40).get();
+        } else if (tab === 'reposts') {
+            snap = await db.collectionGroup('reposts').where('uid','==',profileUID).limit(30).get();
+            if (snap.empty) {
+                c.innerHTML = emptyState('fa-retweet', 'Nessun post condiviso', isOwnProfile ? 'Non hai ancora condiviso nulla.' : `@${profileUsername} non ha ancora condiviso nulla.`);
+                return;
+            }
+            const postDocs = await Promise.all(snap.docs.map(d => d.ref.parent.parent.get()));
+            c.innerHTML = '';
+
+            const validPosts = postDocs.filter(doc => doc.exists);
+            if(!validPosts.length){
+                c.innerHTML = emptyState('fa-retweet', 'Nessun post condiviso', isOwnProfile ? 'Non hai ancora condiviso nulla.' : `@${profileUsername} non ha ancora condiviso nulla.`);
+                return;
+            }
+            await cacheMyInteractions(validPosts.map(d => d.id));
+
+            validPosts.forEach(doc => c.appendChild(buildCard({id:doc.id,...doc.data()})));
+            return;
+        }
+
+        if (snap.empty) {
+            c.innerHTML = emptyState('fa-feather-pointed','Nessun post', isOwnProfile ? 'Non hai ancora pubblicato nulla.' : `@${profileUsername} non ha ancora pubblicato nulla.`);
+            return;
+        }
+
+        await cacheMyInteractions(snap.docs.map(d => d.id));
+        c.innerHTML = '';
+        snap.forEach(doc => c.appendChild(buildCard({id:doc.id,...doc.data()})));
+
+    } catch(e) {
+        c.innerHTML = emptyState('fa-circle-exclamation','Errore',e.message);
+    }
+}
+
+async function cacheMyInteractions(postIds) {
+    if (!me || postIds.length === 0) return;
+    await Promise.all(postIds.map(id => Promise.all([
+        db.collection('verse').doc(id).collection('likes').doc(me.uid).get()
+            .then(s => { if(s.exists) likedPosts.add(id); else likedPosts.delete(id); }).catch(()=>{}),
+        db.collection('verse').doc(id).collection('reposts').doc(me.uid).get()
+            .then(s => { if(s.exists) repostedPosts.add(id); else repostedPosts.delete(id); }).catch(()=>{}),
+        loadMyVote({id})
+    ])));
+}
+
+function buildCard(data) {
+    const div = document.createElement('div');
+    div.className = 'post-card';
+    const avatar = data.authorAvatar || 'images/default.png';
+    const name = esc(data.authorName||'Utente Aura');
+    const handle = esc(data.username||'anonimo');
+    const time = fmtTime(data.timestamp);
+    const isOwn = data.proprietario === me?.uid;
+    const isLiked = likedPosts.has(data.id);
+    const isReposted = repostedPosts.has(data.id);
+    const v = vBadge(data.authorVerified);
+
+    let gifHtml='';
+    if(data.gifUrl){
+        gifHtml=`<img class="post-media" src="${esc(data.gifUrl)}" style="cursor:default" onclick="event.stopPropagation()" oncontextmenu="return false;" draggable="false" alt="GIF" loading="lazy">`;
+    }
+
+    let imgHtml='';
+    if(data.postImage){
+        imgHtml=`<img class="post-media" src="${esc(data.postImage)}" style="cursor:pointer" onclick="event.stopPropagation();openImageViewer('${esc(data.postImage)}','${safeAttr(handle)}')" oncontextmenu="return false;" draggable="false" alt="Post image" loading="lazy">`;
+    }
+
+    let pollHtml='';
+    if(data.poll){
+        pollHtml=buildPollHtml(data.id, data.poll, data.proprietario);
+    }
+
+    div.innerHTML = `
+        <img class="post-avatar" src="${esc(avatar)}" onerror="this.src='images/default.png'" alt="" onclick="event.stopPropagation(); window.location.href='profile.html?user=${safeAttr(handle)}'">
+        <div class="post-body">
+            <div class="post-header">
+                <div class="post-name">${name}${v}</div>
+                <span class="post-handle">@${handle}</span>
+                <span class="post-time">${time}</span>
+            </div>
+            <div class="post-content">${fmtContent(data.contenuto||'')}</div>
+            ${gifHtml}
+            ${imgHtml}
+            ${pollHtml}
+            <div class="post-actions">
+                <button class="post-action" onclick="event.stopPropagation();openPost('${data.id}')"><i class="fa-regular fa-comment"></i> <span>${data.commentsCount||0}</span></button>
+                <button class="post-action${isReposted?' reposted':''}" id="rep-${data.id}" onclick="event.stopPropagation();repostPost('${data.id}',this)">
+                    <i class="fa-solid fa-retweet"></i> <span id="repc-${data.id}">${data.repostsCount||0}</span>
+                </button>
+                <button class="post-action${isLiked?' liked':''}" id="lk-${data.id}" onclick="event.stopPropagation();likePost('${data.id}',this)">
+                    <i class="fa-${isLiked?'solid':'regular'} fa-heart"></i> <span id="lkc-${data.id}">${data.likesCount||0}</span>
+                </button>
+                <button class="post-action" onclick="event.stopPropagation();shareNative('${data.id}')"><i class="fa-solid fa-arrow-up-from-bracket"></i></button>
+                ${isOwn ? `<button class="post-action danger" style="margin-left:auto;" onclick="event.stopPropagation();deletePost('${data.id}')"><i class="fa-solid fa-trash"></i></button>` : ''}
+            </div>
+        </div>`;
+
+    div.addEventListener('click', () => openPost(data.id));
+    return div;
+}
+
+/* ═══════════════════════════════════════════════
+   POLL RENDERING
+   Lo stato del sondaggio (tally/totalVotes) è scritto solo dal Worker;
+   il voto dell'utente viene letto una sola volta da verse/{id}/voti/{uid}.
+═══════════════════════════════════════════════ */
+async function loadMyVote(post){
+    if(!me || !post || !post.id) return;
+    try{
+        const s = await db.collection('verse').doc(post.id).collection('voti').doc(me.uid).get();
+        if(s.exists){
+            const v = s.data();
+            const scelta = (v && typeof v.scelta !== 'undefined') ? v.scelta : v.opzione;
+            if(typeof scelta === 'number') myVotes.set(post.id, scelta);
+            else myVotes.delete(post.id);
+        } else {
+            myVotes.delete(post.id);
+        }
+    }catch(e){ myVotes.delete(post.id); }
+}
+
+function buildPollHtml(postId, poll, ownerUid){
+    const now=new Date();
+    const expired=!!(poll.expires && poll.expires.toDate && poll.expires.toDate()<now);
+    const total=poll.totalVotes||0;
+    const tally=poll.tally||{};
+    const myVote=myVotes.get(postId);
+    const isOwner = me && me.uid === ownerUid;
+    const canVote=!expired && !isOwner;
+    const showPct=expired||(myVote !== undefined && myVote !== null);
+    const opts=poll.options||[];
+    const winnerVotes=Math.max(0,...opts.map((_,i)=>tally[i]||tally[String(i)]||0));
+
+    let html=`<div class="poll-card" onclick="event.stopPropagation()">`;
+    if(poll.question){
+        html += `<div style="padding:12px 14px 6px; font-weight:700; font-size:.9rem; border-bottom:1px solid var(--outline); color:var(--text);">${esc(poll.question)}</div>`;
+    }
+    opts.forEach((opt,i)=>{
+        const votes=tally[i]||tally[String(i)]||0;
+        const pct=total>0?Math.round(votes/total*100):0;
+        const isWinner=showPct&&votes===winnerVotes&&votes>0;
+        const isMyVote=myVote===i;
+        html+=`<div class="poll-option${showPct?' voted':''}${isWinner?' winner':''}${isMyVote?' my-vote':''}" onclick="${canVote?`votePoll('${postId}',${i})`:''}">
+            ${showPct?`<div class="poll-fill" style="width:${pct}%"></div>`:''}
+            <span class="poll-option-text">${esc(opt)}</span>
+            <div style="display:flex; align-items:center; gap:8px; position:relative;">
+                ${isOwner && total > 0 ? `<i class="fa-solid fa-users-viewfinder" style="font-size:0.7rem; color:var(--primary); cursor:pointer;" onclick="event.stopPropagation(); showVoters('${postId}', ${i})" title="Vedi chi ha votato"></i>` : ''}
+                ${showPct?`<span class="poll-option-pct">${pct}%</span>`:''}
+            </div>
+        </div>`;
+    });
+    const expiresLabel=expired?'Sondaggio chiuso':(poll.expires&&poll.expires.toDate?`Scade ${fmtTime(poll.expires)}`:'');
+    html+=`<div class="poll-footer"><span>${total} voti</span><span>·</span><span>${expiresLabel}</span></div></div>`;
+    return html;
+}
+
+async function refreshPollUI(postId){
+    try{
+        const snap = await db.collection('verse').doc(postId).get();
+        if(!snap.exists) return;
+        const data = {id:snap.id, ...snap.data()};
+        if(!data.poll) return;
+        const html = buildPollHtml(postId, data.poll, data.proprietario);
+        document.querySelectorAll('.post-card').forEach(c=>{
+            if(c.querySelector(`#lkc-${CSS.escape(postId)}`)){
+                const pollBox = c.querySelector('.poll-card');
+                if(pollBox) pollBox.outerHTML = html;
+            }
+        });
+        if(activePostId === postId){
+            const mpollbox = document.getElementById('m-poll-box');
+            if(mpollbox) mpollbox.innerHTML = html;
+            if(activePostData && activePostData.id === postId) activePostData.poll = data.poll;
+        }
+    }catch(e){}
+}
+
+async function votePoll(postId, optionIndex){
+    if(!me || window['voting_' + postId]) return;
+    window['voting_' + postId] = true;
+    const oldVote = myVotes.get(postId);
+
+    try {
+        if(oldVote === optionIndex){
+            await apiFetch('/verse/'+encodeURIComponent(postId)+'/vote','DELETE');
+            myVotes.delete(postId);
+            toast('Voto rimosso.', 'success');
+        } else {
+            await apiFetch('/verse/'+encodeURIComponent(postId)+'/vote','POST',{scelta:optionIndex});
+            myVotes.set(postId,optionIndex);
+            toast(oldVote === undefined ? 'Voto registrato! 📊' : 'Voto modificato! 📊', 'success');
+        }
+        await refreshPollUI(postId);
+    } catch(e) {
+        /* Ripristino stato precedente */
+        if(oldVote === undefined) myVotes.delete(postId); else myVotes.set(postId,oldVote);
+        toast(e.message || 'Errore nel voto.','error');
+    } finally {
+        delete window['voting_' + postId];
+    }
+}
+
+async function showVoters(postId, optionIndex) {
+    const snap = await db.collection('verse').doc(postId).get();
+    if (!snap.exists) return;
+    const poll = snap.data().poll;
+    if (!poll) return;
+
+    document.getElementById('list-modal-title').textContent = 'Votanti: ' + ((poll.options||[])[optionIndex]||'');
+    const content = document.getElementById('list-modal-content');
+    content.innerHTML = '<div class="feed-loading" style="padding:40px 20px;"><div class="spinner"></div></div>';
+    document.getElementById('listModal').classList.add('open');
+
+    let uids = [];
+    try {
+        const vSnap = await db.collection('verse').doc(postId).collection('voti').where('scelta','==',optionIndex).get();
+        vSnap.forEach(d => uids.push(d.id));
+    } catch(e) {
+        content.innerHTML = `<div style="text-align:center; padding: 40px 20px; color: var(--text-muted);">Impossibile caricare i votanti.</div>`;
+        return;
+    }
+
+    if (uids.length === 0) {
+        content.innerHTML = `<div style="text-align:center; padding: 40px 20px; color: var(--text-muted);">Nessun voto per questa opzione.</div>`;
+        return;
+    }
+
+    content.innerHTML = '';
+    for (let uid of uids) {
+        const u = await db.collection('users').doc(uid).get();
+        if (!u.exists) continue;
+        const d = u.data();
+        const nSnap = await db.collection('nicknames').where('uid','==',uid).limit(1).get();
+        const uname = nSnap.empty ? '' : nSnap.docs[0].id;
+        if(!uname) continue;
+
+        const name = `${d.nome || ''} ${d.cognome || ''}`.trim() || 'Utente Aura';
+        const avatar = d.profileImage || 'images/default.png';
+        const isV = d.verified === true;
+
+        const item = document.createElement('div');
+        item.className = 'follow-item';
+        item.style.padding = '12px 20px';
+        item.style.cursor = 'pointer';
+        item.style.borderBottom = '1px solid var(--outline)';
+        item.onclick = () => window.location.href = `profile.html?user=${uname}`;
+        item.innerHTML = `<img src="${esc(avatar)}" onerror="this.src='images/default.png'"><div class="follow-info"><div class="follow-name">${esc(name)}${vBadge(isV)}</div><div class="follow-handle">@${esc(uname)}</div></div>`;
+        content.appendChild(item);
+    }
+}
+
+async function likePost(postId, btn) {
+    if (!me || !btn) return;
+    if (btn.dataset.busy === '1') return;
+    const countEl = document.getElementById('lkc-' + postId);
+    const icon = btn.querySelector('i');
+    const prevLiked = likedPosts.has(postId);
+    const prevCount = parseInt(countEl?.textContent) || 0;
+    btn.dataset.busy = '1';
+    btn.style.pointerEvents = 'none';
+
+    /* Aggiornamento ottimistico */
+    const nextLiked = !prevLiked;
+    if (nextLiked) {
+        likedPosts.add(postId);
+        btn.classList.add('liked');
+        if (icon) icon.className = 'fa-solid fa-heart';
+        if (countEl) countEl.textContent = prevCount + 1;
+    } else {
+        likedPosts.delete(postId);
+        btn.classList.remove('liked');
+        if (icon) icon.className = 'fa-regular fa-heart';
+        if (countEl) countEl.textContent = Math.max(0, prevCount - 1);
+    }
+
+    try {
+        const data = await apiFetch('/verse/'+encodeURIComponent(postId)+'/like', nextLiked ? 'POST' : 'DELETE');
+        /* Allineamento allo stato reale restituito dal server */
+        if (data.liked) likedPosts.add(postId); else likedPosts.delete(postId);
+        btn.classList.toggle('liked', data.liked === true);
+        if (icon) icon.className = data.liked ? 'fa-solid fa-heart' : 'fa-regular fa-heart';
+        if (countEl && typeof data.likesCount === 'number') countEl.textContent = data.likesCount;
+        /* Sincronizza il modal se aperto sullo stesso post */
+        if (activePostId === postId) {
+            const mBtn = document.getElementById('m-btn-like');
+            if (mBtn) {
+                mBtn.classList.toggle('liked', data.liked === true);
+                const mIcon = mBtn.querySelector('i');
+                if (mIcon) mIcon.className = data.liked ? 'fa-solid fa-heart' : 'fa-regular fa-heart';
+            }
+            const mSpan = document.getElementById('m-likes');
+            if (mSpan && typeof data.likesCount === 'number') mSpan.textContent = data.likesCount;
+            if (activePostData) activePostData.likesCount = data.likesCount;
+        }
+    } catch (err) {
+        /* Ripristino stato precedente */
+        if (prevLiked) likedPosts.add(postId); else likedPosts.delete(postId);
+        btn.classList.toggle('liked', prevLiked);
+        if (icon) icon.className = prevLiked ? 'fa-solid fa-heart' : 'fa-regular fa-heart';
+        if (countEl) countEl.textContent = prevCount;
+        toast(err.message || 'Impossibile aggiornare il like.', 'error');
+    } finally {
+        btn.dataset.busy = '';
+        btn.style.pointerEvents = '';
+    }
+}
+
+async function repostPost(postId, btn) {
+    if (!me || !btn) return;
+    if (btn.dataset.busy === '1') return;
+    const countEl = document.getElementById('repc-' + postId);
+    const prevReposted = repostedPosts.has(postId);
+    const prevCount = parseInt(countEl?.textContent) || 0;
+    btn.dataset.busy = '1';
+    btn.style.pointerEvents = 'none';
+
+    /* Aggiornamento ottimistico */
+    const nextReposted = !prevReposted;
+    if (nextReposted) {
+        repostedPosts.add(postId);
+        btn.classList.add('reposted');
+        if (countEl) countEl.textContent = prevCount + 1;
+    } else {
+        repostedPosts.delete(postId);
+        btn.classList.remove('reposted');
+        if (countEl) countEl.textContent = Math.max(0, prevCount - 1);
+    }
+
+    try {
+        const data = await apiFetch('/verse/'+encodeURIComponent(postId)+'/repost', nextReposted ? 'POST' : 'DELETE');
+        /* Allineamento allo stato reale restituito dal server */
+        if (data.reposted) repostedPosts.add(postId); else repostedPosts.delete(postId);
+        btn.classList.toggle('reposted', data.reposted === true);
+        if (countEl && typeof data.repostsCount === 'number') countEl.textContent = data.repostsCount;
+        if (activePostId === postId) {
+            const mBtn = document.getElementById('m-btn-repost');
+            if (mBtn) mBtn.classList.toggle('reposted', data.reposted === true);
+            const mSpan = document.getElementById('m-reposts');
+            if (mSpan && typeof data.repostsCount === 'number') mSpan.textContent = data.repostsCount;
+            if (activePostData) activePostData.repostsCount = data.repostsCount;
+        }
+        if (data.changed === true) {
+            toast(data.reposted ? 'Post condiviso! 🔄' : 'Condivisione revocata.', 'success');
+        }
+    } catch (err) {
+        /* Ripristino stato precedente */
+        if (prevReposted) repostedPosts.add(postId); else repostedPosts.delete(postId);
+        btn.classList.toggle('reposted', prevReposted);
+        if (countEl) countEl.textContent = prevCount;
+        toast(err.message || 'Impossibile aggiornare la condivisione.', 'error');
+    } finally {
+        btn.dataset.busy = '';
+        btn.style.pointerEvents = '';
+    }
+}
+
+async function deletePost(postId) {
+    if (!confirm('Eliminare questo post definitivamente?')) return;
+    try {
+        await apiFetch('/verse/'+encodeURIComponent(postId),'DELETE');
+        /* Pulizia stato locale */
+        likedPosts.delete(postId);
+        repostedPosts.delete(postId);
+        myVotes.delete(postId);
+        if (activePostId === postId) closeModal();
+        toast('Post eliminato','success');
+        loadTab(document.querySelector('.profile-tab.active')?.textContent==='Condivisi'?'reposts':'posts', document.querySelector('.profile-tab.active'));
+    } catch (e) {
+        toast(e.message || 'Impossibile eliminare il post.', 'error');
+    }
+}
+
+/* MODAL LOGIC */
+async function openPost(postId){
+    activePostId=postId;
+    const snap=await db.collection('verse').doc(postId).get();
+    if(!snap.exists){
+        toast('Post non trovato o rimosso.','error');
+        return;
+    }
+    const data={id:snap.id,...snap.data()};
+    activePostData=data;
+    const v=vBadge(data.authorVerified);
+    document.getElementById('m-avatar').src=data.authorAvatar||'images/default.png';
+    document.getElementById('m-name').innerHTML=esc(data.authorName||'')+v;
+    document.getElementById('m-handle').textContent='@'+(data.username||'');
+    document.getElementById('m-content').innerHTML=fmtContent(data.contenuto||'');
+
+    const gifInModal=document.getElementById('m-gif');
+    if(gifInModal) gifInModal.remove();
+    if(data.gifUrl){
+        const gifImg=document.createElement('img');
+        gifImg.id='m-gif';
+        gifImg.src=data.gifUrl;
+        gifImg.className='post-media';
+        document.getElementById('m-content').after(gifImg);
+    }
+
+    const imgInModal=document.getElementById('m-img');
+    if(imgInModal) imgInModal.remove();
+    if(data.postImage){
+        const postImg=document.createElement('img');
+        postImg.id='m-img';
+        postImg.src=data.postImage;
+        postImg.className='post-media';
+        postImg.style.cursor='pointer';
+        postImg.setAttribute('oncontextmenu', 'return false;'); postImg.setAttribute('draggable', 'false');
+        postImg.onclick = (e) => { e.stopPropagation(); openImageViewer(data.postImage, data.username); };
+        document.getElementById('m-content').after(postImg);
+    }
+
+    const mpollbox=document.getElementById('m-poll-box');
+    if(data.poll){
+        await loadMyVote(data);
+        mpollbox.style.display='block';
+        mpollbox.innerHTML=buildPollHtml(postId,data.poll,data.proprietario);
+    } else { mpollbox.style.display='none'; }
+
+    document.getElementById('m-likes').textContent=data.likesCount||0;
+    document.getElementById('m-comments').textContent=data.commentsCount||0;
+    document.getElementById('m-reposts').textContent=data.repostsCount||0;
+    document.getElementById('m-views').textContent=`${data.views||0} visualizzazioni`;
+    document.getElementById('m-time').textContent=data.timestamp?fullDate(data.timestamp.toDate()):'';
+
+    const lb=document.getElementById('m-btn-like');
+    const isL = likedPosts.has(postId);
+    lb.className=isL?'post-action liked':'post-action';
+    lb.querySelector('i').className=isL?'fa-solid fa-heart':'fa-regular fa-heart';
+    const rb=document.getElementById('m-btn-repost');
+    rb.className=repostedPosts.has(postId)?'post-action reposted':'post-action';
+
+    /* Visualizzazione: la registra il Worker (idempotente) */
+    apiFetch('/verse/'+encodeURIComponent(postId)+'/view','POST').then(v=>{
+        if(!v || typeof v.views!=='number') return;
+        if(activePostId!==postId) return;
+        const viewsEl=document.getElementById('m-views');
+        if(viewsEl) viewsEl.textContent=`${v.views} visualizzazioni`;
+        if(activePostData && activePostData.id===postId) activePostData.views=v.views;
+    }).catch(()=>{});
+
+    loadComments(postId);
+    document.getElementById('m-comment-avatar').src=myData.profileImage||'images/default.png';
+    document.getElementById('postModal').classList.add('open');
+    document.body.style.overflow='hidden';
+}
+function closeModal(){document.getElementById('postModal').classList.remove('open');document.body.style.overflow='';activePostId=null;activePostData=null}
+document.getElementById('postModal').addEventListener('click',e=>{if(e.target===document.getElementById('postModal'))closeModal()});
+
+async function likeModal(){
+    if(!activePostId||!me) return;
+    const postId=activePostId;
+    const btn=document.getElementById('m-btn-like');
+    const span=document.getElementById('m-likes');
+    if(!btn || btn.dataset.busy==='1') return;
+    const icon=btn.querySelector('i');
+    const prevLiked=likedPosts.has(postId);
+    const prevCount=parseInt(span?span.textContent:'')||0;
+    btn.dataset.busy='1';
+    btn.style.pointerEvents='none';
+
+    /* Aggiornamento ottimistico */
+    const nextLiked=!prevLiked;
+    if(nextLiked){
+        likedPosts.add(postId);
+        btn.classList.add('liked');
+        if(icon) icon.className='fa-solid fa-heart';
+        if(span) span.textContent=prevCount+1;
+    } else {
+        likedPosts.delete(postId);
+        btn.classList.remove('liked');
+        if(icon) icon.className='fa-regular fa-heart';
+        if(span) span.textContent=Math.max(0,prevCount-1);
+    }
+
+    try{
+        const data=await apiFetch('/verse/'+encodeURIComponent(postId)+'/like',nextLiked?'POST':'DELETE');
+        /* Allineamento allo stato reale restituito dal server */
+        if(data.liked) likedPosts.add(postId); else likedPosts.delete(postId);
+        btn.classList.toggle('liked',data.liked===true);
+        if(icon) icon.className=data.liked?'fa-solid fa-heart':'fa-regular fa-heart';
+        if(span && typeof data.likesCount==='number') span.textContent=data.likesCount;
+        if(activePostData && activePostData.id===postId) activePostData.likesCount=data.likesCount;
+        /* Sincronizza la card nel profilo */
+        const cardBtn=document.getElementById('lk-'+postId);
+        if(cardBtn){
+            cardBtn.classList.toggle('liked',data.liked===true);
+            const cIcon=cardBtn.querySelector('i');
+            if(cIcon) cIcon.className=data.liked?'fa-solid fa-heart':'fa-regular fa-heart';
+        }
+        const cardCount=document.getElementById('lkc-'+postId);
+        if(cardCount && typeof data.likesCount==='number') cardCount.textContent=data.likesCount;
+    } catch(err){
+        /* Ripristino stato precedente */
+        if(prevLiked) likedPosts.add(postId); else likedPosts.delete(postId);
+        btn.classList.toggle('liked',prevLiked);
+        if(icon) icon.className=prevLiked?'fa-solid fa-heart':'fa-regular fa-heart';
+        if(span) span.textContent=prevCount;
+        toast(err.message||'Impossibile aggiornare il like.','error');
+    } finally {
+        btn.dataset.busy='';
+        btn.style.pointerEvents='';
+    }
+}
+async function repostModal(){
+    if(!activePostId||!me) return;
+    const postId=activePostId;
+    const btn=document.getElementById('m-btn-repost');
+    const span=document.getElementById('m-reposts');
+    if(!btn || btn.dataset.busy==='1') return;
+    const prevReposted=repostedPosts.has(postId);
+    const prevCount=parseInt(span?span.textContent:'')||0;
+    btn.dataset.busy='1';
+    btn.style.pointerEvents='none';
+
+    /* Aggiornamento ottimistico */
+    const nextReposted=!prevReposted;
+    if(nextReposted){
+        repostedPosts.add(postId);
+        btn.classList.add('reposted');
+        if(span) span.textContent=prevCount+1;
+    } else {
+        repostedPosts.delete(postId);
+        btn.classList.remove('reposted');
+        if(span) span.textContent=Math.max(0,prevCount-1);
+    }
+
+    try{
+        const data=await apiFetch('/verse/'+encodeURIComponent(postId)+'/repost',nextReposted?'POST':'DELETE');
+        if(data.reposted) repostedPosts.add(postId); else repostedPosts.delete(postId);
+        btn.classList.toggle('reposted',data.reposted===true);
+        if(span && typeof data.repostsCount==='number') span.textContent=data.repostsCount;
+        if(activePostData && activePostData.id===postId) activePostData.repostsCount=data.repostsCount;
+        const cardBtn=document.getElementById('rep-'+postId);
+        if(cardBtn) cardBtn.classList.toggle('reposted',data.reposted===true);
+        const cardCount=document.getElementById('repc-'+postId);
+        if(cardCount && typeof data.repostsCount==='number') cardCount.textContent=data.repostsCount;
+        if(data.changed===true){
+            toast(data.reposted?'Post condiviso! 🔄':'Condivisione revocata.','success');
+        }
+    } catch(err){
+        /* Ripristino stato precedente */
+        if(prevReposted) repostedPosts.add(postId); else repostedPosts.delete(postId);
+        btn.classList.toggle('reposted',prevReposted);
+        if(span) span.textContent=prevCount;
+        toast(err.message||'Impossibile aggiornare la condivisione.','error');
+    } finally {
+        btn.dataset.busy='';
+        btn.style.pointerEvents='';
+    }
+}
+async function loadComments(postId){
+    const el=document.getElementById('comments-list'); el.innerHTML='<div class="feed-loading" style="padding:20px"><div class="spinner"></div></div>';
+    try{
+        const snap=await db.collection('verse').doc(postId).collection('commenti').orderBy('timestamp','asc').limit(50).get();
+        el.innerHTML=''; if(snap.empty){el.innerHTML='<div style="text-align:center;padding:20px;color:var(--text-muted);font-size:.82rem">Nessun commento ancora.</div>';return}
+        snap.forEach(doc=>{
+            const c=doc.data(); const item=document.createElement('div'); item.className='comment-item';
+            item.innerHTML=`<img src="${esc(c.authorAvatar||'images/default.png')}" onerror="this.src='images/default.png'"><div class="comment-bubble"><div class="comment-author">${esc(c.authorName||'Utente')}${vBadge(c.authorVerified)}</div><div class="comment-handle">@${esc(c.username||'')} · ${fmtTime(c.timestamp)}</div><div class="comment-text">${fmtContent(c.contenuto||'')}</div></div>`;
+            el.appendChild(item);
+        });
+    }catch(e){}
+}
+async function postComment(){
+    const postId = activePostId;
+    const input = document.getElementById('m-comment-input');
+    const text = input.value.trim();
+    if(!text||!me||!postId)return;
+    try{
+        const data = await apiFetch('/verse/'+encodeURIComponent(postId)+'/comments','POST',{contenuto:text});
+        input.value='';
+        document.getElementById('m-comments').textContent=(typeof data.commentsCount==='number')?data.commentsCount:(data.commentsCount||0);
+        if(activePostData && activePostData.id===postId && typeof data.commentsCount==='number') activePostData.commentsCount=data.commentsCount;
+        loadComments(postId); toast('Commento pubblicato!','success');
+    }catch(e){toast(e.message||'Errore nell\'invio del commento.','error')}
+}
+function shareNative(postId){const url=`${location.origin}/dashboard.html?post=${postId}`;if(navigator.share)navigator.share({title:'Post su AuraVerse',url});else{navigator.clipboard.writeText(url);toast('Link copiato!','success')}}
+function shareActive(){if(activePostId)shareNative(activePostId)}
+
+function emptyState(icon,title,desc) {
+    return `<div class="empty-state"><span class="empty-state-icon"><i class="fa-solid ${esc(icon)}"></i></span><h3>${esc(title)}</h3><p>${esc(desc)}</p></div>`;
+}
+
+function showError(msg) {
+    document.getElementById('topbar-name-text').textContent = 'Profilo non trovato';
+    document.getElementById('profile-name').textContent = 'Errore';
+    document.getElementById('profile-handle').textContent = '';
+    document.getElementById('profile-bio').textContent = '';
+    document.getElementById('profile-actions').innerHTML = '';
+    document.querySelector('.profile-stats').style.display = 'none';
+    document.querySelector('.profile-tabs').style.display = 'none';
+    document.getElementById('posts-container').innerHTML = emptyState('fa-circle-exclamation',msg,'');
+}
+
+function showVerifiedModal() { document.getElementById('verifiedModal').classList.add('open'); }
+function closeVerifiedModal() { document.getElementById('verifiedModal').classList.remove('open'); }
+
+document.getElementById('pensieroModal').addEventListener('click', e => { if(e.target === document.getElementById('pensieroModal')) closePensieroModal(); });
+
+async function openFollowList(type) {
+    document.getElementById('list-modal-title').textContent = type === 'followers' ? 'Follower' : 'Seguiti';
+    const content = document.getElementById('list-modal-content');
+    content.innerHTML = '<div class="feed-loading" style="padding:40px 20px;"><div class="spinner"></div></div>';
+    document.getElementById('listModal').classList.add('open');
+
+    try {
+        let uids = [];
+        if (type === 'followers') {
+            const snap = await db.collection('users').doc(profileUID).collection('followers').get();
+            snap.forEach(d => uids.push(d.id));
+        } else {
+            const snap = await db.collection('users').doc(profileUID).collection('verse').where('type','==','follow').get();
+            if (snap.empty) {
+                const oldSnap = await db.collection('users').doc(profileUID).collection('verse').get();
+                oldSnap.forEach(d => { if(d.id !== 'verified') uids.push(d.id) });
+            } else {
+                snap.forEach(d => uids.push(d.id));
+            }
+        }
+
+        if (uids.length === 0) {
+            content.innerHTML = `<div style="text-align:center; padding: 40px 20px; color: var(--text-muted);">Nessun utente trovato.</div>`;
+            return;
+        }
+
+        content.innerHTML = '';
+        const sliced = uids.slice(0, 50);
+
+        for (let uid of sliced) {
+            const uSnap = await db.collection('users').doc(uid).get();
+            if (!uSnap.exists) continue;
+
+            const d = uSnap.data();
+            const nSnap = await db.collection('nicknames').where('uid','==',uid).limit(1).get();
+            const uname = nSnap.empty ? '' : nSnap.docs[0].id;
+
+            if(!uname) continue;
+
+            const name = `${d.nome||''} ${d.cognome||''}`.trim() || 'Utente Aura';
+            const avatar = d.profileImage || 'images/default.png';
+            const isV = d.verified === true;
+
+            const item = document.createElement('div');
+            item.className = 'follow-item';
+            item.style.padding = '12px 20px';
+            item.style.cursor = 'pointer';
+            item.style.borderBottom = '1px solid var(--outline)';
+            item.onclick = () => window.location.href = `profile.html?user=${uname}`;
+            item.innerHTML = `
+                <img src="${esc(avatar)}" onerror="this.src='images/default.png'">
+                <div class="follow-info">
+                    <div class="follow-name">${esc(name)}${vBadge(isV)}</div>
+                    <div class="follow-handle">@${esc(uname)}</div>
+                </div>
+            `;
+            content.appendChild(item);
+        }
+
+        if(content.innerHTML === '') content.innerHTML = `<div style="text-align:center; padding: 40px 20px; color: var(--text-muted);">Nessun utente trovato.</div>`;
+
+    } catch (e) {
+        content.innerHTML = `<div style="text-align:center; padding: 40px 20px; color: var(--text-muted);">Errore nel caricamento.</div>`;
+    }
+}
+function closeListModal() { document.getElementById('listModal').classList.remove('open'); }
+
+/* ═══════════════════════════════════════════════
+   IMAGE VIEWER & WATERMARK
+═══════════════════════════════════════════════ */
+let currentZoom = 1;
+function openImageViewer(url, authorHandle) {
+    const modal = document.getElementById('imageViewerModal');
+    const img = document.getElementById('viewer-img');
+    img.src = url;
+    currentZoom = 1;
+    img.style.transform = `scale(${currentZoom})`;
+    document.getElementById('btn-download-image').onclick = () => downloadWithWatermark(url, authorHandle);
+    modal.classList.add('open');
+    document.body.style.overflow = 'hidden';
+}
+function closeImageViewer() {
+    document.getElementById('imageViewerModal').classList.remove('open');
+    document.body.style.overflow = '';
+}
+function zoomImage(factor) {
+    currentZoom *= factor;
+    currentZoom = Math.min(Math.max(currentZoom, 0.5), 5);
+    document.getElementById('viewer-img').style.transform = `scale(${currentZoom})`;
+}
+async function downloadWithWatermark(url, author) {
+    toast("Generazione immagine...", "info");
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.src = url;
+    img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = img.width;
+        canvas.height = img.height;
+        ctx.drawImage(img, 0, 0);
+        const fontSize = Math.max(16, Math.floor(canvas.width / 45));
+        ctx.font = `600 ${fontSize}px Poppins, sans-serif`;
+        const text = `Da un post AuraVerse di @${author}`;
+        const metrics = ctx.measureText(text);
+        const textWidth = metrics.width;
+        const padding = fontSize * 0.8;
+        ctx.fillStyle = 'rgba(0,0,0,0.6)';
+        const x = canvas.width - textWidth - padding * 2 - 20;
+        const y = canvas.height - fontSize - padding * 2 - 20;
+        const w = textWidth + padding * 2;
+        const h = fontSize + padding * 2;
+        const r = 10;
+        ctx.beginPath();
+        ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'white';
+        ctx.fillText(text, canvas.width - textWidth - padding - 20, canvas.height - padding - 20);
+        const link = document.createElement('a');
+        link.download = `AuraVerse-${author}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        toast("Immagine scaricata!", "success");
+    };
+    img.onerror = () => toast("Impossibile generare l'immagine.", "error");
+}
+document.getElementById('imageViewerModal').onclick = (e) => {
+    if(e.target === document.getElementById('imageViewerModal') || e.target === document.getElementById('image-scroll-container')) closeImageViewer();
+};
+
+document.getElementById('image-scroll-container').addEventListener('wheel', (e) => {
+    if (document.getElementById('imageViewerModal').classList.contains('open')) {
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.1 : 0.9;
+        zoomImage(factor);
+    }
+}, { passive: false });
+
+document.getElementById('verifiedModal').addEventListener('click', e => { if(e.target === document.getElementById('verifiedModal')) closeVerifiedModal(); });
+document.getElementById('listModal').addEventListener('click', e => { if(e.target === document.getElementById('listModal')) closeListModal(); });
+
+document.addEventListener('keydown', e => {
+    if(e.key === 'Escape'){ closeModal(); closeVerifiedModal(); closePensieroModal(); closeImageViewer(); closeListModal(); }
+});
+
+/* SUGGESTED */
+async function loadSuggested() {
+    const list = document.getElementById('suggested-list');
+    try {
+        const snap = await db.collection('users').limit(30).get();
+        let users = [];
+
+        snap.forEach(doc => {
+            const d = doc.data();
+            if (doc.id !== me?.uid && doc.id !== profileUID && d.username && !myFollowing.has(doc.id)) {
+                users.push({ id: doc.id, ...d });
+            }
+        });
+
+        users.sort(() => 0.5 - Math.random());
+        users = users.slice(0, 4);
+
+        list.innerHTML = '';
+        if (!users.length) {
+            list.innerHTML = '<div style="color:var(--text-muted);font-size:.82rem;text-align:center;padding:10px;">Nessun suggerimento</div>';
+            return;
+        }
+
+        users.forEach(u => {
+            const name = `${u.nome||''} ${u.cognome||''}`.trim() || 'Utente Aura';
+            const handle = u.username;
+            const avatar = u.profileImage || 'images/default.png';
+            const isV = u.verified === true;
+
+            const item = document.createElement('div');
+            item.className = 'follow-item';
+            item.innerHTML = `
+                <img src="${esc(avatar)}" onerror="this.src='images/default.png'">
+                <div class="follow-info">
+                    <div class="follow-name"><a href="profile.html?user=${safeAttr(handle)}" style="color:var(--text);text-decoration:none;">${esc(name)}${vBadge(isV)}</a></div>
+                    <div class="follow-handle">@${esc(handle)}</div>
+                </div>
+                <button class="btn-follow" onclick="followFromSidebar('${u.id}','${safeAttr(handle)}',this)">Segui</button>`;
+            list.appendChild(item);
+        });
+    } catch(e) {}
+}
+
+async function followFromSidebar(uid, handle, btn) {
+    if (!me || !uid) return;
+    if (btn && btn.dataset.busy === '1') return;
+    const wasFollowing = myFollowing.has(uid);
+    if (btn) { btn.dataset.busy = '1'; btn.disabled = true; }
+
+    try {
+        const data = await apiFetch('/users/'+encodeURIComponent(uid)+'/follow', wasFollowing ? 'DELETE' : 'POST');
+        /* Allineamento allo stato restituito dal server */
+        if (data.following) myFollowing.add(uid); else myFollowing.delete(uid);
+        if (btn) {
+            btn.textContent = data.following ? 'Seguito ✓' : 'Segui';
+            btn.classList.toggle('following', !!data.following);
+        }
+        if (data.changed === true) {
+            toast(data.following ? `Ora segui @${handle} 👋` : `Non segui più @${handle}`, 'success');
+        }
+    } catch (e) {
+        /* Ripristino stato precedente */
+        if (wasFollowing) myFollowing.add(uid); else myFollowing.delete(uid);
+        if (btn) {
+            btn.textContent = wasFollowing ? 'Seguito ✓' : 'Segui';
+            btn.classList.toggle('following', wasFollowing);
+        }
+        toast(e.message || 'Impossibile aggiornare il follow.', 'error');
+    } finally {
+        if (btn) { btn.dataset.busy = ''; btn.disabled = false; }
+    }
+}
+</script>
+</body>
+</html>

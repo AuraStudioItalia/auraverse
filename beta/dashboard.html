@@ -1,0 +1,3245 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AuraVerse</title>
+    <link rel="icon" href="../images/auraverse.png" type="image/png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&family=DM+Serif+Display&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+    <style>
+        /* ═══════════════════════════════════════════════
+           DESIGN SYSTEM — Material 3 inspired, soft & rounded
+           (tonal surfaces, gentle elevation, generous corner radius)
+        ═══════════════════════════════════════════════ */
+        :root {
+            /* Brand */
+            --primary:#B23BFF; --on-primary:#ffffff;
+            --primary-container:rgba(178,59,255,0.12); --on-primary-container:#7b1fd6;
+            --gradient:linear-gradient(135deg,#C24BFF,#7A2CFF);
+            --gradient-text:linear-gradient(135deg,#C24BFF 0%,#a855f7 50%,#7A2CFF 100%);
+            --danger:#e5484d; --danger-container:rgba(229,72,77,.1);
+            --success:#2fb344;
+
+            /* Surfaces (M3 tonal scale) */
+            --bg:#f6f4fb; --surface:#ffffff; --surface-1:#faf8fe; --surface-2:rgba(120,60,220,0.045);
+            --surface-hover:rgba(120,60,220,0.06);
+            --text:#1c1b1f; --text-muted:#6c6875; --outline:rgba(28,27,31,0.09); --outline-strong:rgba(178,59,255,0.30);
+
+            /* Elevation */
+            --el-1:0 1px 2px rgba(30,10,60,.04), 0 1px 8px rgba(30,10,60,.05);
+            --el-2:0 2px 10px rgba(30,10,60,.08);
+            --el-3:0 12px 36px rgba(30,10,60,.14);
+
+            /* Shape */
+            --r-xs:10px; --r-s:14px; --r-m:18px; --r-l:24px; --r-xl:30px; --r-full:999px;
+
+            --transition:all .22s cubic-bezier(0.2,0,0,1);
+            --sidebar-bg:#ffffff;
+        }
+        @media (prefers-color-scheme:dark) {
+            :root {
+                --bg:#111014; --surface:#1a1820; --surface-1:#1f1d26; --surface-2:rgba(255,255,255,0.045);
+                --surface-hover:rgba(255,255,255,0.055);
+                --text:#f0eef6; --text-muted:#a39dab; --outline:rgba(255,255,255,0.08); --outline-strong:rgba(178,59,255,0.35);
+                --el-1:0 1px 2px rgba(0,0,0,.3), 0 1px 8px rgba(0,0,0,.25);
+                --el-2:0 2px 14px rgba(0,0,0,.35);
+                --el-3:0 16px 40px rgba(0,0,0,.5);
+                --sidebar-bg:#161419;
+                --primary-container:rgba(178,59,255,0.18); --on-primary-container:#d9b3ff;
+                --danger-container:rgba(229,72,77,.16);
+            }
+        }
+        *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+        body{background:var(--bg);color:var(--text);font-family:'Poppins',sans-serif;min-height:100vh;line-height:1.55;-webkit-font-smoothing:antialiased}
+        img{-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
+        ::selection{background:var(--primary-container);color:var(--on-primary-container)}
+        ::-webkit-scrollbar{width:8px;height:8px}
+        ::-webkit-scrollbar-thumb{background:var(--outline);border-radius:var(--r-full)}
+
+        .app-layout{display:grid;grid-template-columns:240px minmax(0,1fr) 300px;min-height:100vh;width:100%;margin:0;position:relative;gap:0}
+
+        /* ─── LEFT SIDEBAR — Twitter-like icon+label nav ─── */
+        .sidebar-left{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding:20px 12px;background:var(--sidebar-bg);overflow-y:auto}
+        .logo-wrap{display:flex;align-items:center;gap:10px;padding:8px 12px 20px;text-decoration:none}
+        .logo-wrap img{width:34px;height:34px;border-radius:var(--r-s)}
+        .logo-name{font-size:1.15rem;font-weight:700;color:var(--text)}
+        .logo-name span{background:var(--gradient-text);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+        .btn-compose{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:14px;border-radius:var(--r-full);background:var(--gradient);color:var(--on-primary);border:none;font-weight:700;font-size:.92rem;cursor:pointer;font-family:'Poppins',sans-serif;margin-bottom:18px;box-shadow:var(--el-2);transition:var(--transition)}
+        .btn-compose:hover{transform:translateY(-1px);box-shadow:var(--el-3);filter:brightness(1.04)}
+        .nav-links{display:flex;flex-direction:column;gap:2px}
+        .nav-link{display:flex;align-items:center;gap:14px;padding:12px 16px;border-radius:var(--r-full);text-decoration:none;color:var(--text-muted);font-weight:600;font-size:.92rem;transition:var(--transition);border:none;cursor:pointer;background:none;font-family:'Poppins',sans-serif;width:100%;text-align:left}
+        .nav-link i{width:20px;text-align:center;font-size:17px}
+        .nav-link:hover{background:var(--surface-hover);color:var(--text)}
+        .nav-link.active{background:var(--primary-container);color:var(--on-primary-container)}
+        .sidebar-divider{border:none;border-top:1px solid var(--outline);margin:14px 8px}
+        .sidebar-user{margin-top:auto;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--r-full);background:var(--surface-2);cursor:pointer;transition:var(--transition);text-decoration:none}
+        .sidebar-user:hover{background:var(--primary-container)}
+        .sidebar-user img{width:38px;height:38px;border-radius:50%;object-fit:cover;flex-shrink:0}
+        .sidebar-user-info{flex:1;min-width:0}
+        .sidebar-user-name{font-weight:700;font-size:.83rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:4px}
+        .sidebar-user-handle{font-size:.72rem;color:var(--text-muted)}
+        .streak-badge{display:inline-flex;align-items:center;gap:3px;background:linear-gradient(135deg,#ff9f0a,#ff6b00);color:#fff;font-size:.62rem;font-weight:800;padding:2px 7px;border-radius:var(--r-full);margin-left:4px}
+        .nav-badge{margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:var(--r-full);background:var(--gradient);color:#fff;font-size:.66rem;font-weight:800;display:inline-flex;align-items:center;justify-content:center;line-height:1}
+
+        /* ─── MAIN FEED ─── */
+        .main-feed{min-height:100vh;border-left:1px solid var(--outline);border-right:1px solid var(--outline);background:var(--surface)}
+        .feed-header{position:sticky;top:0;z-index:100;background:color-mix(in srgb, var(--surface) 88%, transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--outline)}
+        .feed-header-title{padding:16px 20px 4px;font-weight:800;font-size:1.15rem}
+        .feed-tabs{display:flex}
+        .feed-tab{flex:1;padding:15px;text-align:center;font-weight:700;font-size:.86rem;color:var(--text-muted);cursor:pointer;position:relative;transition:var(--transition);border:none;background:none;font-family:'Poppins',sans-serif}
+        .feed-tab.active{color:var(--text)}
+        .feed-tab.active::after{content:'';position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:36px;height:3px;border-radius:var(--r-full);background:var(--gradient)}
+        .feed-tab:hover:not(.active){background:var(--surface-hover)}
+
+        /* Algo preferences */
+        .algo-option{padding:16px;border-radius:var(--r-m);border:1.5px solid var(--outline);cursor:pointer;transition:var(--transition);background:var(--surface-2);margin-bottom:10px}
+        .algo-option:hover{border-color:var(--outline-strong)}
+        .algo-option.active{border-color:var(--primary);background:var(--primary-container)}
+        .algo-option .check-icon{display:none}
+        .algo-option.active .check-icon{display:block}
+
+        /* Pensieri (soft "moment" bar) */
+        .pensieri-bar{padding:16px 20px;border-bottom:1px solid var(--outline);display:flex;gap:16px;overflow-x:auto;scrollbar-width:none;align-items:flex-start}
+        .pensieri-bar::-webkit-scrollbar{display:none}
+        .pensiero-item{display:flex;flex-direction:column;align-items:center;gap:7px;cursor:pointer;flex-shrink:0;width:66px}
+        .pensiero-avatar-wrap{position:relative;width:58px;height:58px}
+        .pensiero-avatar-wrap img{width:58px;height:58px;border-radius:50%;object-fit:cover;border:2.5px solid var(--outline);transition:var(--transition);padding:2px;background:var(--surface)}
+        .pensiero-avatar-wrap.has-thought img{border-color:var(--primary);animation:thoughtPulse 3s infinite}
+        @keyframes thoughtPulse{0%{transform:scale(1)}50%{transform:scale(1.03);box-shadow:0 0 14px var(--primary-container)}100%{transform:scale(1)}}
+        .pensiero-avatar-wrap.my-add img{border-color:var(--outline);opacity:.85}
+        .pensiero-bubble{position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:var(--surface);border:1.5px solid var(--outline-strong);border-radius:var(--r-l);padding:5px 10px;font-size:.6rem;font-weight:700;white-space:nowrap;max-width:120px;overflow:hidden;text-overflow:ellipsis;box-shadow:var(--el-1);color:var(--text);pointer-events:none;text-align:center;line-height:1.2;z-index:5}
+        .pensiero-bubble::after{content:'';position:absolute;bottom:-6px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:6px solid var(--outline-strong)}
+        .pensiero-name{font-size:.64rem;color:var(--text-muted);text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;width:100%;font-weight:600}
+        .pensiero-add-btn{position:absolute;bottom:0;right:0;width:20px;height:20px;border-radius:50%;background:var(--gradient);border:2px solid var(--surface);display:flex;align-items:center;justify-content:center;font-size:10px;color:#fff;font-weight:900;box-shadow:var(--el-1)}
+
+        /* Compose */
+        .compose-box{padding:18px 20px;border-bottom:1px solid var(--outline);display:flex;gap:14px;align-items:flex-start}
+        .compose-box img{width:44px;height:44px;border-radius:50%;object-fit:cover;flex-shrink:0}
+        .compose-right{flex:1;position:relative}
+        .compose-textarea{width:100%;background:none;border:none;color:var(--text);font-family:'Poppins',sans-serif;font-size:1.02rem;font-weight:400;resize:none;min-height:52px;outline:none;line-height:1.5}
+        .compose-textarea::placeholder{color:var(--text-muted)}
+        .compose-actions{display:flex;align-items:center;justify-content:space-between;margin-top:10px;padding-top:12px;border-top:1px solid var(--outline)}
+        .compose-tools{display:flex;gap:2px}
+        .compose-tool{width:36px;height:36px;border-radius:50%;border:none;background:none;color:var(--primary);font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:var(--transition)}
+        .compose-tool:hover{background:var(--primary-container)}
+        .compose-tool.active-tool{background:var(--primary-container)}
+        .char-count{font-size:.72rem;color:var(--text-muted);font-weight:600}
+        .char-count.warn{color:#ff9f0a}.char-count.danger{color:var(--danger)}
+        .btn-post{padding:9px 22px;border-radius:var(--r-full);background:var(--gradient);color:#fff;border:none;font-weight:700;font-size:.85rem;cursor:pointer;font-family:'Poppins',sans-serif;box-shadow:var(--el-1);transition:var(--transition)}
+        .btn-post:hover:not(:disabled){transform:translateY(-1px);box-shadow:var(--el-2)}
+        .btn-post:disabled{opacity:.4;cursor:not-allowed;transform:none;box-shadow:none}
+
+        /* Mention autocomplete — anchored under textarea, fixes old mispositioning bug */
+        .mention-dropdown{position:absolute;top:100%;left:0;width:min(320px,100%);margin-top:6px;background:var(--surface);border:1px solid var(--outline);border-radius:var(--r-m);box-shadow:var(--el-3);overflow:hidden;z-index:300;animation:dropIn .15s ease}
+        .mention-dd-item{display:flex;align-items:center;gap:10px;padding:10px 14px;cursor:pointer;transition:background .12s;font-size:.82rem}
+        .mention-dd-item:hover{background:var(--surface-hover)}
+        .mention-dd-item img{width:30px;height:30px;border-radius:50%;object-fit:cover;flex-shrink:0}
+        .mention-dd-item strong{font-weight:700}
+        .mention-dd-item span{color:var(--text-muted);font-size:.75rem}
+
+        /* GIF picker */
+        .gif-picker{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:540px;max-width:95vw;background:var(--surface);border:1px solid var(--outline);border-radius:var(--r-xl);box-shadow:var(--el-3);z-index:1001;overflow:hidden;animation:gifPopIn .25s cubic-bezier(0.34,1.56,0.64,1);display:flex;flex-direction:column}
+        @keyframes gifPopIn{from{opacity:0;transform:translate(-50%,-50%) scale(.94)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+        .gif-picker-search{padding:14px;border-bottom:1px solid var(--outline)}
+        .gif-picker-search input{width:100%;padding:11px 16px;border-radius:var(--r-full);border:1.5px solid var(--outline);background:var(--surface-2);color:var(--text);font-family:'Poppins',sans-serif;font-size:.9rem;outline:none;transition:var(--transition)}
+        .gif-picker-search input:focus{border-color:var(--outline-strong)}
+        .gif-grid{columns:3;column-gap:10px;padding:14px;max-height:500px;overflow-y:auto;display:block}
+        .gif-grid img{width:100%;height:auto !important;margin-bottom:10px;border-radius:var(--r-s);cursor:pointer;display:block;transition:var(--transition);break-inside:avoid;object-fit:contain}
+        .gif-grid img:hover{opacity:.8;transform:scale(1.02)}
+        .media-preview-in-compose{position:relative;margin-top:10px;border-radius:var(--r-l);overflow:hidden}
+        .media-preview-in-compose img{width:100%;max-height:320px;height:auto;border-radius:var(--r-l);display:block;object-fit:contain;object-position:center;background:var(--surface-2)}
+        .media-preview-in-compose .remove-media{position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:12px;backdrop-filter:blur(4px)}
+
+        /* Image viewer */
+        .image-viewer-content{width:100%;height:100%;display:flex;flex-direction:column}
+        .viewer-topbar{padding:15px 20px;display:flex;justify-content:space-between;align-items:center;background:rgba(0,0,0,0.4);z-index:10;border-bottom:1px solid rgba(255,255,255,0.1)}
+        .viewer-actions{display:flex;gap:10px}
+        .image-scroll-container{flex:1;overflow:auto;display:flex;align-items:center;justify-content:center;position:relative}
+        #viewer-img{max-width:95%;max-height:95%;transition:transform .2s cubic-bezier(0.4,0,0.2,1);cursor:grab;user-select:none}
+        #viewer-img:active{cursor:grabbing}
+        @media (max-width:768px){.post-media{max-height:360px}.media-preview-in-compose img{max-height:240px}}
+
+        /* Sondaggio builder */
+        .poll-builder{margin-top:10px;padding:14px;border:1.5px solid var(--outline-strong);border-radius:var(--r-m);background:var(--primary-container)}
+        .poll-builder-title{font-size:.75rem;font-weight:700;color:var(--on-primary-container);margin-bottom:10px;display:flex;align-items:center;gap:6px;justify-content:space-between}
+        .poll-option-input{width:100%;padding:9px 12px;border-radius:var(--r-s);border:1px solid var(--outline);background:var(--surface);color:var(--text);font-family:'Poppins',sans-serif;font-size:.82rem;margin-bottom:7px;outline:none;transition:var(--transition)}
+        .poll-option-input:focus{border-color:var(--outline-strong)}
+        .poll-add-option{background:none;border:1.5px dashed var(--outline-strong);color:var(--on-primary-container);padding:7px 12px;border-radius:var(--r-s);font-size:.75rem;font-weight:600;cursor:pointer;font-family:'Poppins',sans-serif;width:100%;transition:var(--transition)}
+        .poll-add-option:hover{background:var(--surface)}
+        .poll-duration{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:.75rem;color:var(--text-muted)}
+        .poll-duration select{padding:5px 8px;border-radius:var(--r-xs);border:1px solid var(--outline);background:var(--surface);color:var(--text);font-family:'Poppins',sans-serif;font-size:.75rem;outline:none}
+
+        /* Link preview */
+        .link-preview{margin-top:10px;border:1px solid var(--outline);border-radius:var(--r-m);overflow:hidden;background:var(--surface-2);cursor:pointer;transition:var(--transition)}
+        .link-preview:hover{border-color:var(--outline-strong)}
+        .link-preview-body{padding:11px 14px}
+        .link-preview-domain{font-size:.68rem;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+        .link-preview-title{font-size:.875rem;font-weight:700;margin:2px 0 4px}
+        .link-preview-desc{font-size:.75rem;color:var(--text-muted)}
+
+        /* Quote box */
+        .quote-box{border:1px solid var(--outline);border-radius:var(--r-m);padding:12px 14px;margin-top:10px;background:var(--surface-2);cursor:pointer;transition:var(--transition)}
+        .quote-box:hover{border-color:var(--outline-strong)}
+        .quote-header{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+        .quote-header img{width:20px;height:20px;border-radius:50%;object-fit:cover}
+        .quote-header strong{font-size:.78rem}
+        .quote-header span{font-size:.72rem;color:var(--text-muted)}
+        .quote-text{font-size:.82rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+        /* Notif item */
+        .notif-item{padding:16px 20px;border-bottom:1px solid var(--outline);display:flex;gap:12px;align-items:center;animation:fadeIn .3s ease;transition:var(--transition);cursor:default}
+        .notif-item:hover{background:var(--surface-hover)}
+        .notif-item.clickable{cursor:pointer}
+        .notif-item img{width:40px;height:40px;border-radius:50%;object-fit:cover;flex-shrink:0}
+        .notif-body{flex:1;min-width:0;font-size:.88rem;line-height:1.45}
+        .notif-body strong{font-weight:700}
+        .notif-time{font-size:.7rem;color:var(--text-muted);margin-top:2px}
+        .notif-unread{width:8px;height:8px;border-radius:50%;background:var(--gradient);flex-shrink:0}
+        .notif-item.unread{background:var(--primary-container)}
+        .notif-item.unread:hover{background:var(--primary-container);filter:brightness(.98)}
+
+        /* Posts */
+        .feed-loading{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 20px;gap:12px;color:var(--text-muted)}
+        .spinner{width:26px;height:26px;border:2.5px solid var(--outline);border-top-color:var(--primary);border-radius:50%;animation:spin .7s linear infinite}
+        @keyframes spin{to{transform:rotate(360deg)}}
+        .post-card{padding:16px 20px;border-bottom:1px solid var(--outline);display:flex;gap:13px;cursor:pointer;transition:background .18s;animation:fadeIn .35s ease both;position:relative}
+        .post-card:hover{background:var(--surface-hover)}
+        .post-pinned-badge{display:inline-flex;align-items:center;gap:5px;font-size:.68rem;font-weight:700;color:var(--text-muted);margin-bottom:6px}
+        .post-pinned-badge i{color:var(--primary)}
+        @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+        .post-avatar{width:44px;height:44px;border-radius:50%;object-fit:cover;flex-shrink:0;transition:var(--transition)}
+        .post-avatar:hover{filter:brightness(.95)}
+        .post-body{flex:1;min-width:0}
+        .post-header{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-bottom:3px}
+        .post-author-name{font-weight:700;font-size:.9rem;text-decoration:none;color:var(--text);display:flex;align-items:center;gap:4px}
+        .post-author-name:hover{text-decoration:underline}
+        .verified-icon{color:var(--primary);font-size:13px;cursor:pointer;transition:transform .2s}
+        .verified-icon:hover{transform:scale(1.15)}
+        .post-handle{color:var(--text-muted);font-size:.82rem}
+        .post-dot{color:var(--text-muted);font-size:.75rem}
+        .post-time{color:var(--text-muted);font-size:.82rem}
+        .post-menu-wrap{position:relative;margin-left:auto;z-index:2}
+        /* Il menu è position:fixed (non viene tagliato dal post-card), resta sopra i post adiacenti */
+        .dropdown{will-change:transform}
+        .post-menu-btn{width:30px;height:30px;border-radius:50%;background:none;border:none;color:var(--text-muted);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:13px;transition:var(--transition)}
+        .post-menu-btn:hover{background:var(--primary-container);color:var(--primary)}
+        .post-content{font-size:.94rem;line-height:1.55;margin-bottom:10px;word-break:break-word;white-space:pre-wrap}
+        .post-content .hashtag{color:var(--primary);font-weight:500;cursor:pointer}
+        .post-content .mention{color:var(--primary);font-weight:500;cursor:pointer}
+        .post-actions{display:flex;gap:0;margin-left:-10px;max-width:340px}
+        .post-action{display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:var(--r-full);border:none;background:none;color:var(--text-muted);font-size:.8rem;font-weight:600;font-family:'Poppins',sans-serif;cursor:pointer;transition:var(--transition)}
+        .post-action i{font-size:15px}
+        .post-action:hover{background:var(--primary-container);color:var(--primary)}
+        .post-action.liked{color:var(--danger)}
+        .post-action.liked:hover{background:var(--danger-container)}
+        .post-action.liked i{animation:heartPop .35s cubic-bezier(0.34,1.56,0.64,1)}
+        .post-action.reposted{color:var(--success)}
+        .post-action.reposted:hover{background:rgba(47,179,68,.1)}
+        @keyframes heartPop{0%{transform:scale(1)}50%{transform:scale(1.4)}100%{transform:scale(1)}}
+        .post-media{width:100%;max-height:min(560px,62vh);border-radius:var(--r-l);height:auto;display:block;margin-bottom:10px;border:1px solid var(--outline);object-fit:contain;object-position:center;background:var(--surface-2)}
+
+        /* Sondaggio nel post */
+        .poll-card{margin-bottom:12px;border:1px solid var(--outline);border-radius:var(--r-m);overflow:hidden}
+        .poll-option{position:relative;padding:11px 14px;cursor:pointer;transition:background .2s;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--outline)}
+        .poll-option:last-child{border-bottom:none}
+        .poll-option:hover{background:var(--surface-hover)}
+        .poll-option.voted{cursor:default}
+        .poll-option.voted:hover{background:transparent}
+        .poll-fill{position:absolute;inset:0;background:var(--primary-container);transition:width .6s cubic-bezier(0.4,0,0.2,1)}
+        .poll-option-text{position:relative;font-size:.875rem;font-weight:500;display:flex;align-items:center;gap:6px}
+        .poll-option-pct{position:relative;font-size:.75rem;font-weight:700;color:var(--primary)}
+        .poll-option.winner .poll-fill{background:rgba(178,59,255,.22)}
+        .poll-option.my-vote .poll-option-text::before{content:'✓';color:var(--primary);font-weight:900;font-size:.8rem}
+        .poll-footer{padding:9px 14px;font-size:.72rem;color:var(--text-muted);display:flex;gap:12px}
+
+        /* Dropdowns */
+        .dropdown{position:absolute;top:calc(100% + 4px);right:0;background:var(--surface);border:1px solid var(--outline);border-radius:var(--r-m);box-shadow:var(--el-3);min-width:190px;overflow:hidden;z-index:200;animation:dropIn .18s ease both}
+        @keyframes dropIn{from{opacity:0;transform:scale(.95) translateY(-4px)}to{opacity:1;transform:scale(1) translateY(0)}}
+        .dd-item{display:flex;align-items:center;gap:10px;padding:12px 16px;font-size:.875rem;color:var(--text);cursor:pointer;transition:background .15s}
+        .dd-item:hover{background:var(--surface-hover)}
+        .dd-item.danger{color:var(--danger)}
+        .dd-item i{width:16px;text-align:center}
+
+        /* Empty */
+        .empty-state{text-align:center;padding:70px 32px}
+        .empty-icon{font-size:3rem;margin-bottom:16px;display:block;background:var(--gradient-text);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+        .empty-state h3{font-size:1.2rem;font-weight:800;margin-bottom:8px}
+        .empty-state p{font-size:.875rem;color:var(--text-muted);font-weight:300}
+
+        /* New posts banner */
+        .new-posts-banner{position:sticky;top:106px;z-index:90;display:flex;justify-content:center;padding:8px;pointer-events:none}
+        .new-posts-btn{pointer-events:all;display:flex;align-items:center;gap:8px;padding:9px 22px;border-radius:var(--r-full);background:var(--gradient);color:#fff;border:none;font-weight:700;font-size:.8rem;cursor:pointer;font-family:'Poppins',sans-serif;box-shadow:var(--el-2);animation:slideDown .4s cubic-bezier(0.34,1.56,0.64,1)}
+        @keyframes slideDown{from{transform:translateY(-16px);opacity:0}to{transform:translateY(0);opacity:1}}
+
+        /* Right sidebar */
+        .sidebar-right{position:sticky;top:0;height:100vh;overflow-y:auto;padding:20px 16px;display:flex;flex-direction:column;gap:16px}
+        .search-wrap{position:relative}
+        .search-wrap .search-icon{position:absolute;left:16px;top:50%;transform:translateY(-50%);color:var(--text-muted);font-size:13px;pointer-events:none}
+        .search-input{width:100%;padding:12px 14px 12px 40px;border-radius:var(--r-full);border:1.5px solid transparent;background:var(--surface-2);color:var(--text);font-family:'Poppins',sans-serif;font-size:.875rem;transition:var(--transition);outline:none}
+        .search-input:focus{border-color:var(--primary);background:var(--surface);box-shadow:0 0 0 4px var(--primary-container)}
+        .search-results{background:var(--surface);border:1px solid var(--outline);border-radius:var(--r-l);overflow:hidden;box-shadow:var(--el-3);display:none}
+        .search-results.open{display:block}
+        .sri-section{padding:12px 16px 4px;font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text-muted)}
+        .sri-item{display:flex;align-items:center;gap:10px;padding:10px 16px;cursor:pointer;transition:background .15s}
+        .sri-item:hover{background:var(--surface-hover)}
+        .sri-item img{width:36px;height:36px;border-radius:50%;object-fit:cover;flex-shrink:0}
+        .sri-name{font-weight:700;font-size:.85rem;display:flex;align-items:center;gap:4px}
+        .sri-sub{font-size:.75rem;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:160px}
+        .sri-empty{padding:22px 16px;text-align:center;color:var(--text-muted);font-size:.82rem}
+
+        /* ─── NOTIFICHE (sezione dedicata) ─── */
+        .notif-page-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 20px 6px}
+        .notif-page-title{font-weight:800;font-size:1.15rem}
+        .notif-page-sub{font-size:.75rem;color:var(--text-muted);font-weight:500}
+        .notif-page-tools{display:flex;gap:8px;flex-shrink:0}
+        .notif-tool-btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:var(--r-full);border:1.5px solid var(--outline);background:var(--surface-2);color:var(--text);font-family:'Poppins',sans-serif;font-size:.75rem;font-weight:700;cursor:pointer;transition:var(--transition)}
+        .notif-tool-btn:hover{border-color:var(--outline-strong);color:var(--primary)}
+        .notif-tool-btn.primary{background:var(--gradient);border-color:transparent;color:#fff}
+        .notif-tool-btn:disabled{opacity:.45;cursor:not-allowed;filter:none}
+        .notif-page-tabs{display:flex;border-bottom:1px solid var(--outline);margin-top:6px}
+        .notif-tab{flex:1;padding:13px 8px;text-align:center;font-weight:700;font-size:.82rem;color:var(--text-muted);cursor:pointer;position:relative;border:none;background:none;font-family:'Poppins',sans-serif;transition:var(--transition)}
+        .notif-tab.active{color:var(--text)}
+        .notif-tab.active::after{content:'';position:absolute;bottom:-1px;left:50%;transform:translateX(-50%);width:36px;height:3px;border-radius:var(--r-full);background:var(--gradient)}
+        .notif-tab:hover:not(.active){background:var(--surface-hover)}
+        .notif-err{padding:24px 20px;text-align:center;color:var(--text-muted);font-size:.82rem}
+
+        /* ─── RICERCA (sezione dedicata) ─── */
+        .search-page{padding:0 0 40px;animation:fadeIn .25s ease both}
+        .search-page-bar{padding:16px 20px;display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--outline)}
+        .search-page-input{flex:1;padding:13px 16px;border-radius:var(--r-full);border:1.5px solid transparent;background:var(--surface-2);color:var(--text);font-family:'Poppins',sans-serif;font-size:.92rem;outline:none;transition:var(--transition);min-width:0}
+        .search-page-input:focus{border-color:var(--primary);background:var(--surface);box-shadow:0 0 0 4px var(--primary-container)}
+        .search-clear-btn{width:40px;height:40px;border-radius:50%;border:none;background:var(--surface-2);color:var(--text-muted);cursor:pointer;flex-shrink:0;transition:var(--transition)}
+        .search-clear-btn:hover{background:var(--primary-container);color:var(--primary)}
+        .search-page-tabs{display:flex;border-bottom:1px solid var(--outline)}
+        .search-page-tab{flex:1;padding:13px 8px;text-align:center;font-weight:700;font-size:.82rem;color:var(--text-muted);cursor:pointer;position:relative;border:none;background:none;font-family:'Poppins',sans-serif;transition:var(--transition)}
+        .search-page-tab.active{color:var(--text)}
+        .search-page-tab.active::after{content:'';position:absolute;bottom:-1px;left:50%;transform:translateX(-50%);width:36px;height:3px;border-radius:var(--r-full);background:var(--gradient)}
+        .search-page-tab:hover:not(.active){background:var(--surface-hover)}
+        .search-chips{display:flex;gap:8px;padding:12px 20px;flex-wrap:wrap;border-bottom:1px solid var(--outline)}
+        .search-chip{padding:6px 14px;border-radius:var(--r-full);border:1.5px solid var(--outline);background:var(--surface-2);color:var(--text);font-family:'Poppins',sans-serif;font-size:.75rem;font-weight:600;cursor:pointer;transition:var(--transition)}
+        .search-chip:hover{border-color:var(--outline-strong);color:var(--primary)}
+        .search-chip.active{background:var(--primary-container);border-color:var(--primary);color:var(--on-primary-container)}
+        .search-results-body{padding:0}
+        .search-user-row,.search-post-row{padding:14px 20px;display:flex;gap:12px;align-items:flex-start;border-bottom:1px solid var(--outline);cursor:pointer;transition:background .15s}
+        .search-user-row:hover,.search-post-row:hover{background:var(--surface-hover)}
+        .search-user-row img,.search-post-row img.avatar{width:44px;height:44px;border-radius:50%;object-fit:cover;flex-shrink:0}
+        .search-post-row img.avatar{width:36px;height:36px}
+        .search-user-info{flex:1;min-width:0}
+        .search-user-name{font-weight:700;font-size:.88rem;display:flex;align-items:center;gap:4px}
+        .search-user-name span{margin-left:auto;font-weight:500;font-size:.72rem;color:var(--text-muted);white-space:nowrap}
+        .search-user-bio{font-size:.75rem;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+        .search-post-handle{font-size:.78rem;color:var(--text-muted);font-weight:600}
+        .search-post-content{font-size:.86rem;line-height:1.5;margin-top:2px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+        .search-post-content .hashtag,.search-post-content .mention{color:var(--primary);font-weight:600}
+        .search-loading{display:flex;justify-content:center;padding:40px 20px}
+        .search-section-title{padding:16px 20px 8px;font-size:.68rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--text-muted)}
+        .widget-r{background:var(--surface-2);border-radius:var(--r-l);padding:20px}
+        .widget-r-title{font-size:1.05rem;font-weight:800;margin-bottom:14px;letter-spacing:-.01em}
+        .trend-item{padding:10px 0;border-bottom:1px solid var(--outline);cursor:pointer;transition:var(--transition)}
+        .trend-item:last-child{border-bottom:none;padding-bottom:0}
+        .trend-item:hover{padding-left:6px}
+        .trend-cat{font-size:.68rem;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+        .trend-tag{font-size:.9rem;font-weight:700;background:var(--gradient-text);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;display:inline-block}
+        .trend-count{font-size:.72rem;color:var(--text-muted)}
+        .follow-item{display:flex;align-items:center;gap:10px;padding:8px 0}
+        .follow-item img{width:40px;height:40px;border-radius:50%;object-fit:cover;flex-shrink:0}
+        .follow-info{flex:1;min-width:0}
+        .follow-name{font-weight:700;font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:4px}
+        .follow-handle{font-size:.75rem;color:var(--text-muted)}
+        .btn-follow{padding:7px 17px;border-radius:var(--r-full);border:none;background:var(--text);color:var(--bg);font-weight:700;font-size:.75rem;cursor:pointer;font-family:'Poppins',sans-serif;transition:var(--transition);flex-shrink:0}
+        .btn-follow:hover{filter:brightness(1.15)}
+        .btn-follow.following{background:none;border:1.5px solid var(--outline-strong);color:var(--text)}
+
+        /* Modals — softer M3 sheets */
+        .modal-overlay{position:fixed;inset:0;background:rgba(20,10,30,.55);backdrop-filter:blur(8px);z-index:500;display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity .3s ease}
+        .modal-overlay.open{opacity:1;pointer-events:all}
+        .post-modal{background:var(--surface);border-radius:var(--r-xl);max-width:600px;width:100%;max-height:85vh;overflow-y:auto;box-shadow:var(--el-3);transform:translateY(16px) scale(.97);transition:transform .3s cubic-bezier(0.34,1.56,0.64,1)}
+        .modal-overlay.open .post-modal{transform:translateY(0) scale(1)}
+        .modal-topbar{position:sticky;top:0;background:var(--surface);border-bottom:1px solid var(--outline);padding:14px 20px;display:flex;align-items:center;gap:14px;z-index:10;border-radius:var(--r-xl) var(--r-xl) 0 0}
+        .btn-icon{width:38px;height:38px;border-radius:50%;background:var(--surface-2);border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text-muted);transition:var(--transition);font-size:14px}
+        .btn-icon:hover{background:var(--primary-container);color:var(--primary)}
+        .modal-topbar-title{font-weight:800;font-size:1rem}
+        .modal-body{padding:20px}
+        .modal-author-row{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+        .modal-author-row img{width:52px;height:52px;border-radius:50%;object-fit:cover}
+        .modal-author-name{font-weight:800;font-size:1rem;display:flex;align-items:center;gap:5px}
+        .modal-author-handle{font-size:.8rem;color:var(--text-muted)}
+        .modal-content{font-size:1.15rem;line-height:1.6;margin-bottom:16px;white-space:pre-wrap;word-break:break-word}
+        .modal-meta{display:flex;align-items:center;gap:6px;color:var(--text-muted);font-size:.82rem;padding:12px 0;border-top:1px solid var(--outline);border-bottom:1px solid var(--outline);margin-bottom:14px}
+        .modal-stats{display:flex;gap:20px;padding:12px 0;border-bottom:1px solid var(--outline);margin-bottom:14px}
+        .modal-stat{font-size:.875rem;color:var(--text-muted)}
+        .modal-stat strong{color:var(--text);font-weight:800}
+        .modal-actions{display:flex;justify-content:space-around;border-bottom:1px solid var(--outline);padding-bottom:14px;margin-bottom:14px}
+        .comments-section{padding:0 20px 20px}
+        .comment-input-row{display:flex;gap:12px;align-items:flex-start;margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid var(--outline)}
+        .comment-input-row img{width:36px;height:36px;border-radius:50%;object-fit:cover;flex-shrink:0}
+        .comment-ta{flex:1;background:none;border:none;color:var(--text);font-family:'Poppins',sans-serif;font-size:.875rem;resize:none;min-height:36px;outline:none;line-height:1.5;padding-top:4px}
+        .comment-ta::placeholder{color:var(--text-muted)}
+        .btn-comment{align-self:flex-end;padding:8px 18px;border-radius:var(--r-full);background:var(--gradient);color:#fff;border:none;font-weight:700;font-size:.75rem;cursor:pointer;font-family:'Poppins',sans-serif}
+        .comment-item{display:flex;gap:12px;margin-bottom:16px;animation:fadeIn .3s ease both}
+        .comment-item img{width:36px;height:36px;border-radius:50%;object-fit:cover;flex-shrink:0}
+        .comment-bubble{background:var(--surface-2);border-radius:var(--r-m) var(--r-m) var(--r-m) 4px;padding:10px 14px;flex:1}
+        .comment-author{font-weight:700;font-size:.8rem;display:flex;align-items:center;gap:4px}
+        .comment-handle{font-size:.7rem;color:var(--text-muted);margin-bottom:4px}
+        .comment-text{font-size:.85rem;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+        .comment-reply-btn{background:none;border:none;color:var(--primary);font-size:.72rem;font-weight:600;cursor:pointer;padding:4px 0;font-family:'Poppins',sans-serif}
+        .comment-replies{margin-left:48px;margin-top:8px;border-left:2px solid var(--outline-strong);padding-left:12px}
+        .reply-input-row{display:flex;gap:8px;margin-top:8px;align-items:flex-start}
+        .reply-input-row img{width:28px;height:28px;border-radius:50%;object-fit:cover;flex-shrink:0}
+        .reply-ta{flex:1;background:var(--surface-2);border:none;border-radius:var(--r-s);color:var(--text);font-family:'Poppins',sans-serif;font-size:.8rem;resize:none;min-height:32px;outline:none;line-height:1.4;padding:7px 10px}
+        .btn-reply-send{padding:6px 14px;border-radius:var(--r-full);background:var(--gradient);color:#fff;border:none;font-weight:700;font-size:.7rem;cursor:pointer;font-family:'Poppins',sans-serif;align-self:flex-end}
+
+        /* Generic modal */
+        .generic-modal{background:var(--surface);border-radius:var(--r-xl);max-width:460px;width:100%;padding:40px 36px;box-shadow:var(--el-3);transform:translateY(16px) scale(.97);transition:transform .3s cubic-bezier(0.34,1.56,0.64,1);text-align:center}
+        .modal-overlay.open .generic-modal{transform:translateY(0) scale(1)}
+        .username-glyph{font-size:2.8rem;margin-bottom:16px;display:inline-block;background:var(--gradient-text);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+        .generic-modal h2{font-size:1.4rem;font-weight:900;margin-bottom:8px;letter-spacing:-.02em}
+        .generic-modal p{font-size:.875rem;color:var(--text-muted);font-weight:300;margin-bottom:28px;line-height:1.7}
+        .un-wrap{position:relative;margin-bottom:10px}
+        .un-at{position:absolute;left:16px;top:50%;transform:translateY(-50%);color:var(--primary);font-weight:800;font-size:1rem}
+        .un-input{width:100%;padding:15px 15px 15px 32px;border-radius:var(--r-m);border:1.5px solid var(--outline-strong);background:var(--primary-container);color:var(--text);font-family:'Poppins',sans-serif;font-size:1rem;font-weight:600;outline:none;transition:var(--transition)}
+        .un-input:focus{border-color:var(--primary);box-shadow:0 0 0 4px var(--primary-container)}
+        .un-input.error{border-color:var(--danger);background:var(--danger-container)}
+        .un-input.ok{border-color:var(--success);background:rgba(47,179,68,.08)}
+        .un-status{display:flex;align-items:center;gap:6px;font-size:.78rem;font-weight:600;margin-bottom:24px;min-height:20px;justify-content:center}
+        .un-status.error{color:var(--danger)}.un-status.ok{color:var(--success)}.un-status.checking{color:var(--text-muted)}
+        .btn-claim{width:100%;padding:15px;border-radius:var(--r-full);background:var(--gradient);color:#fff;border:none;font-weight:800;font-size:.95rem;cursor:pointer;font-family:'Poppins',sans-serif;box-shadow:var(--el-2);transition:var(--transition)}
+        .btn-claim:hover{transform:translateY(-1px)}
+        .btn-claim:disabled{opacity:.5;cursor:not-allowed;transform:none}
+        .un-rules{margin-top:16px;font-size:.72rem;color:var(--text-muted);line-height:1.7}
+
+        .pensiero-modal-body{padding:28px}
+        .pensiero-author-row{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+        .pensiero-author-row img{width:48px;height:48px;border-radius:50%;object-fit:cover}
+        .pensiero-content-display{font-size:1.3rem;font-weight:600;line-height:1.5;margin-bottom:16px;background:var(--gradient-text);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;word-break:break-word}
+        .pensiero-expires{font-size:.72rem;color:var(--text-muted);display:flex;align-items:center;gap:6px}
+
+        #scrollToTopBtn{position:fixed;bottom:28px;right:28px;z-index:999;width:46px;height:46px;border-radius:50%;background:var(--gradient);color:#fff;border:none;cursor:pointer;display:none;align-items:center;justify-content:center;font-size:16px;box-shadow:var(--el-2);transition:var(--transition);animation:popIn .3s cubic-bezier(0.34,1.56,0.64,1)}
+        #scrollToTopBtn:hover{transform:translateY(-3px) scale(1.06);box-shadow:var(--el-3)}
+        @keyframes popIn{from{transform:scale(0) translateY(20px);opacity:0}to{transform:scale(1) translateY(0);opacity:1}}
+        #scrollToTopBtn.visible{display:flex}
+
+        .toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--surface);border-radius:var(--r-full);padding:13px 24px;font-size:.875rem;font-weight:600;box-shadow:var(--el-3);z-index:9999;display:flex;align-items:center;gap:10px;transition:transform .4s cubic-bezier(0.34,1.56,0.64,1),opacity .3s;opacity:0;white-space:nowrap}
+        .toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+        .toast.success i{color:var(--success)}
+        .toast.error i{color:var(--danger)}
+        .toast.info i{color:var(--primary)}
+
+        .blocked-overlay{display:flex;align-items:center;gap:10px;padding:14px 20px;background:var(--surface-2);border-bottom:1px solid var(--outline);font-size:.82rem;color:var(--text-muted)}
+
+        @media (max-width:1100px){.app-layout{grid-template-columns:76px minmax(0,1fr) 280px}.logo-name{display:none}.logo-wrap{padding:6px;justify-content:center}.nav-link span{display:none}.nav-link{position:relative}.nav-badge{display:inline-flex!important;position:absolute;top:2px;right:2px;margin:0;min-width:16px;height:16px;font-size:.58rem;padding:0 4px}.nav-link{justify-content:center;padding:13px}.sidebar-user-info,.sidebar-user>i{display:none}.btn-compose span{display:none}.btn-compose{width:46px;height:46px;border-radius:50%;padding:0}}
+        @media (max-width:900px){.app-layout{grid-template-columns:76px minmax(0,1fr)}.sidebar-right{display:none}}
+        @media (max-width:768px){.app-layout{grid-template-columns:1fr}.sidebar-left{position:fixed;bottom:0;left:0;right:0;top:auto;height:auto;flex-direction:row;padding:8px 10px;z-index:400;border-top:1px solid var(--outline);justify-content:space-around;align-items:center;background:var(--sidebar-bg)}.logo-wrap,.btn-compose,.sidebar-divider,.sidebar-user{display:none}.nav-links{flex-direction:row;width:100%;justify-content:space-around}.nav-link{padding:10px 12px}.main-feed{border:none}body{padding-bottom:68px}#scrollToTopBtn{bottom:84px}}
+    </style>
+</head>
+<body>
+<div class="app-layout">
+
+    <nav class="sidebar-left">
+        <a href="dashboard.html" class="logo-wrap">
+            <img src="../images/auraverse.png" alt="Aura">
+            <span class="logo-name">Aura<span>Verse</span></span>
+        </a>
+        <button class="btn-compose" onclick="scrollToCompose()">
+            <i class="fa-solid fa-feather-pointed"></i><span>Pubblica</span>
+        </button>
+        <div class="nav-links">
+            <button class="nav-link active" id="nav-home" onclick="navClick(this,'forYou')"><i class="fa-solid fa-house"></i><span>Home</span></button>
+            <button class="nav-link" id="nav-explore" onclick="navClick(this,'explore')"><i class="fa-solid fa-magnifying-glass"></i><span>Ricerca</span></button>
+            <button class="nav-link" id="nav-notifications" onclick="navClick(this,'notifications')"><i class="fa-solid fa-bell"></i><span>Notifiche</span><span class="nav-badge" id="notif-badge" style="display:none">0</span></button>
+            <button class="nav-link" id="nav-profile" onclick="goToMyProfile()"><i class="fa-solid fa-user"></i><span>Profilo</span></button>
+            <hr class="sidebar-divider" style="width:100%">
+            <a class="nav-link" href="account.html"><i class="fa-solid fa-gear"></i><span>Impostazioni</span></a>
+            <button class="nav-link" onclick="openAltroModal()"><i class="fa-solid fa-ellipsis"></i><span>Altro</span></button>
+        </div>
+        <a class="sidebar-user" href="#" onclick="goToMyProfile();return false;">
+            <img id="sidebar-avatar" src="images/default.png" alt="">
+            <div class="sidebar-user-info">
+                <div class="sidebar-user-name" id="sidebar-name">...</div>
+                <div class="sidebar-user-handle" id="sidebar-handle">@...</div>
+            </div>
+            <i class="fa-solid fa-ellipsis"></i>
+        </a>
+    </nav>
+
+    <main class="main-feed">
+        <div class="feed-header">
+            <div class="feed-tabs">
+                <button class="feed-tab active" id="tab-forYou" onclick="switchFeed('forYou')">Per te</button>
+                <button class="feed-tab" id="tab-following" onclick="switchFeed('following')">Seguiti</button>
+                <button class="feed-tab" id="tab-trending" onclick="switchFeed('trending')">🔥 Trending</button>
+            </div>
+        </div>
+
+        <div class="pensieri-bar" id="pensieri-bar"></div>
+
+        <div class="compose-box" id="compose-box">
+            <img id="compose-avatar" src="images/default.png" alt="">
+            <div class="compose-right" id="compose-right">
+                <textarea class="compose-textarea" id="compose-text" placeholder="Cosa sta succedendo?" maxlength="500" oninput="updateChar();detectMention(this);detectLink(this)"></textarea>
+                <div class="mention-dropdown" id="mention-dropdown" style="display:none"></div>
+                <input type="file" id="image-upload" accept="image/*" style="display:none" onchange="handleImageSelect(this)">
+                <div id="gif-preview-wrap" style="display:none" class="media-preview-in-compose">
+                    <img id="gif-preview-img" src="" alt="GIF">
+                    <button class="remove-media" onclick="removeGif()"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <div id="image-preview-wrap" style="display:none" class="media-preview-in-compose">
+                    <img id="image-preview-img" src="" alt="Post image">
+                    <button class="remove-media" onclick="removeImage()"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <div id="link-preview-compose" style="display:none"></div>
+                <div id="poll-builder" style="display:none" class="poll-builder">
+                    <div class="poll-builder-title">
+                        <span><i class="fa-solid fa-chart-bar"></i> Sondaggio</span>
+                        <button onclick="removePoll()" style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:.72rem">✕ Rimuovi</button>
+                    </div>
+                    <div id="poll-options-builder">
+                        <input class="poll-option-input" placeholder="Opzione 1..." maxlength="50">
+                        <input class="poll-option-input" placeholder="Opzione 2..." maxlength="50">
+                    </div>
+                    <button class="poll-add-option" onclick="addPollOption()"><i class="fa-solid fa-plus"></i> Aggiungi opzione</button>
+                    <div class="poll-duration">
+                        <i class="fa-regular fa-clock"></i> Durata:
+                        <select id="poll-duration">
+                            <option value="1">1 giorno</option>
+                            <option value="3" selected>3 giorni</option>
+                            <option value="7">7 giorni</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="quote-preview" style="display:none" class="quote-box"></div>
+                <div class="compose-actions">
+                    <div class="compose-tools">
+                        <button class="compose-tool" onclick="ins(' #')" title="Hashtag"><i class="fa-solid fa-hashtag"></i></button>
+                        <button class="compose-tool" id="image-tool-btn" title="Immagine" onclick="document.getElementById('image-upload').click()"><i class="fa-regular fa-image"></i></button>
+                        <button class="compose-tool" id="gif-tool-btn" title="GIF" onclick="toggleGifPicker()"><i class="fa-solid fa-face-smile"></i></button>
+                        <button class="compose-tool" id="poll-tool-btn" title="Sondaggio" onclick="togglePoll()"><i class="fa-solid fa-chart-bar"></i></button>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:12px">
+                        <span class="char-count" id="char-count">500</span>
+                        <button class="btn-post" id="btn-post" onclick="publishPost()" disabled>Pubblica</button>
+                    </div>
+                </div>
+                <div class="gif-picker" id="gif-picker" style="display:none">
+                    <div class="gif-picker-search">
+                        <input type="text" placeholder="Cerca GIF..." id="gif-search-input" oninput="searchGifs(this.value)" autocomplete="off">
+                    </div>
+                    <div class="gif-grid" id="gif-grid"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="main-content-area">
+            <div id="new-posts-banner" class="new-posts-banner" style="display:none">
+                <button class="new-posts-btn" onclick="refreshFeed()"><i class="fa-solid fa-arrow-up"></i> Nuovi post</button>
+            </div>
+            <div id="feed-container"><div class="feed-loading"><div class="spinner"></div><span>Caricamento...</span></div></div>
+            <div id="notifications-page" style="display:none">
+                <div class="notif-page-head">
+                    <div>
+                        <div class="notif-page-title">Notifiche</div>
+                        <div class="notif-page-sub" id="notif-page-sub">—</div>
+                    </div>
+                    <div class="notif-page-tools">
+                        <button class="notif-tool-btn primary" id="notif-mark-btn" onclick="markAllNotificationsRead()"><i class="fa-solid fa-check-double"></i> Segna lette</button>
+                    </div>
+                </div>
+                <div class="notif-page-tabs">
+                    <button class="notif-tab active" id="ntab-all" onclick="setNotifFilter('all')">Tutte</button>
+                    <button class="notif-tab" id="ntab-unread" onclick="setNotifFilter('unread')">Non lette</button>
+                    <button class="notif-tab" id="ntab-mentions" onclick="setNotifFilter('mentions')">Menzioni</button>
+                </div>
+                <div id="notifications-container"></div>
+            </div>
+            <div id="search-page" class="search-page" style="display:none">
+                <div class="search-page-bar">
+                    <input class="search-page-input" type="text" id="search-page-input" placeholder="Cerca persone, post, #hashtag..." autocomplete="off" oninput="handleSearchPage(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();handleSearchPage(this.value,true)}">
+                    <button class="search-clear-btn" onclick="clearSearchPage()" title="Cancella"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <div class="search-page-tabs">
+                    <button class="search-page-tab active" id="spt-all" onclick="setSearchFilter('all')">Tutto</button>
+                    <button class="search-page-tab" id="spt-people" onclick="setSearchFilter('people')">Persone</button>
+                    <button class="search-page-tab" id="spt-posts" onclick="setSearchFilter('posts')">Post</button>
+                    <button class="search-page-tab" id="spt-tags" onclick="setSearchFilter('tags')">Hashtag</button>
+                </div>
+                <div class="search-chips" id="search-chips"></div>
+                <div class="search-results-body" id="search-page-results"></div>
+            </div>
+        </div>
+    </main>
+
+    <aside class="sidebar-right">
+        <div class="search-wrap">
+            <i class="fa-solid fa-magnifying-glass search-icon"></i>
+            <input class="search-input" type="text" placeholder="Cerca post, @persone, #tag..." id="search-input" oninput="handleSearch(this.value)" autocomplete="off">
+        </div>
+        <div class="search-results" id="search-results"></div>
+        <div class="widget-r" id="search-recent-widget" style="display:none">
+            <div class="widget-r-title">🕘 Ricerche recenti</div>
+            <div id="search-recent-list"></div>
+        </div>
+        <div class="widget-r">
+            <div class="widget-r-title">🔥 Trend del momento</div>
+            <div id="trending-list"><div style="text-align:center;padding:20px;color:var(--text-muted);font-size:.82rem">Caricamento...</div></div>
+        </div>
+        <div class="widget-r">
+            <div class="widget-r-title">✨ Da seguire</div>
+            <div id="suggested-list"><div style="text-align:center;padding:20px;color:var(--text-muted);font-size:.82rem">Caricamento...</div></div>
+        </div>
+        <div style="font-size:.68rem;color:var(--text-muted);line-height:1.8;padding:0 4px">
+            <a href="https://privacy.aurastudioitalia.it/privacypolicy.html" target="_blank" style="color:var(--text-muted);text-decoration:none">Privacy</a> · <a href="https://privacy.aurastudioitalia.it/tos.html" target="_blank" style="color:var(--text-muted);text-decoration:none">Termini</a> · Aura Studio Italia © 2026
+        </div>
+    </aside>
+</div>
+
+<!-- POST MODAL -->
+<div class="modal-overlay" id="postModal">
+    <div class="post-modal">
+        <div class="modal-topbar">
+            <button class="btn-icon" onclick="closeModal()"><i class="fa-solid fa-xmark"></i></button>
+            <span class="modal-topbar-title">Post</span>
+        </div>
+        <div class="modal-body">
+            <div class="modal-author-row">
+                <img id="m-avatar" src="images/default.png">
+                <div>
+                    <div class="modal-author-name" id="m-name">—</div>
+                    <div class="modal-author-handle" id="m-handle">@—</div>
+                </div>
+            </div>
+            <div class="modal-content" id="m-content"></div>
+            <div id="m-quote-box" style="display:none" class="quote-box" onclick="openQuoteOriginal()"></div>
+            <div id="m-poll-box" style="display:none"></div>
+            <div class="modal-meta"><span id="m-time">—</span><span>·</span><span id="m-views" style="font-weight:600;color:var(--text)">—</span></div>
+            <div class="modal-stats">
+                <div class="modal-stat"><strong id="m-likes">0</strong> Mi piace</div>
+                <div class="modal-stat"><strong id="m-comments">0</strong> Commenti</div>
+                <div class="modal-stat"><strong id="m-reposts">0</strong> Condivisioni</div>
+            </div>
+            <div class="modal-actions">
+                <button class="post-action" id="m-btn-like" onclick="likeModal()"><i class="fa-regular fa-heart"></i></button>
+                <button class="post-action" onclick="document.getElementById('m-comment-input').focus()"><i class="fa-regular fa-comment"></i></button>
+                <button class="post-action" id="m-btn-repost" onclick="openQuoteModal()"><i class="fa-solid fa-retweet"></i></button>
+                <button class="post-action" onclick="shareActive()"><i class="fa-solid fa-arrow-up-from-bracket"></i></button>
+            </div>
+        </div>
+        <div class="comments-section">
+            <div class="comment-input-row">
+                <img id="m-comment-avatar" src="images/default.png">
+                <textarea class="comment-ta" id="m-comment-input" placeholder="Aggiungi un commento..."></textarea>
+                <button class="btn-comment" onclick="postComment()">Rispondi</button>
+            </div>
+            <div id="comments-list"></div>
+        </div>
+    </div>
+</div>
+
+<!-- IMAGE VIEWER MODAL -->
+<div class="modal-overlay" id="imageViewerModal">
+    <div class="image-viewer-content">
+        <div class="viewer-topbar">
+            <button class="btn-icon" onclick="closeImageViewer()"><i class="fa-solid fa-xmark"></i></button>
+            <div class="viewer-actions">
+                <button class="btn-icon" onclick="zoomImage(1.2)" title="Zoom In"><i class="fa-solid fa-magnifying-glass-plus"></i></button>
+                <button class="btn-icon" onclick="zoomImage(0.8)" title="Zoom Out"><i class="fa-solid fa-magnifying-glass-minus"></i></button>
+                <button class="btn-icon" id="btn-download-image" title="Scarica con watermark"><i class="fa-solid fa-download"></i></button>
+            </div>
+        </div>
+        <div class="image-scroll-container" id="image-scroll-container">
+            <img id="viewer-img" src="" alt="" onclick="event.stopPropagation()" oncontextmenu="return false;" draggable="false">
+        </div>
+    </div>
+</div>
+
+<!-- QUOTE MODAL -->
+<div class="modal-overlay" id="quoteModal">
+    <div class="generic-modal" style="text-align:left;padding:28px">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px">
+            <button class="btn-icon" onclick="closeQuoteModal()"><i class="fa-solid fa-xmark"></i></button>
+            <span style="font-weight:800;font-size:1rem">Ricondividi con commento</span>
+        </div>
+        <div style="display:flex;gap:12px;margin-bottom:16px">
+            <img id="quote-compose-avatar" src="images/default.png" style="width:40px;height:40px;border-radius:50%;object-fit:cover;flex-shrink:0">
+            <textarea id="quote-text-input" style="flex:1;background:none;border:none;color:var(--text);font-family:'Poppins',sans-serif;font-size:.95rem;resize:none;min-height:72px;outline:none;line-height:1.5" placeholder="Aggiungi un commento..."></textarea>
+        </div>
+        <div id="quote-original-preview" class="quote-box" style="margin-bottom:16px"></div>
+        <button class="btn-claim" onclick="publishQuote()" style="font-size:.875rem;padding:12px"><i class="fa-solid fa-retweet"></i> Pubblica</button>
+    </div>
+</div>
+
+<!-- PENSIERO MODAL (view) -->
+<div class="modal-overlay" id="pensieroModal">
+    <div class="generic-modal" style="padding:0;text-align:left;overflow:hidden">
+        <div class="modal-topbar">
+            <button class="btn-icon" onclick="closePensieroModal()"><i class="fa-solid fa-xmark"></i></button>
+            <span class="modal-topbar-title">Pensiero</span>
+            <div id="pensiero-modal-actions" style="margin-left:auto;display:flex;gap:8px"></div>
+        </div>
+        <div class="pensiero-modal-body">
+            <div class="pensiero-author-row">
+                <img id="pm-avatar" src="images/default.png">
+                <div>
+                    <div style="font-weight:800;font-size:.95rem" id="pm-name">—</div>
+                    <div style="font-size:.75rem;color:var(--text-muted)" id="pm-handle">@—</div>
+                </div>
+            </div>
+            <div class="pensiero-content-display" id="pm-content"></div>
+            <div class="pensiero-expires" id="pm-expires"><i class="fa-regular fa-clock"></i> <span></span></div>
+        </div>
+    </div>
+</div>
+
+<!-- PENSIERO COMPOSE MODAL -->
+<div class="modal-overlay" id="pensieroComposeModal">
+    <div class="generic-modal" style="padding:0;text-align:left;overflow:hidden">
+        <div class="modal-topbar">
+            <button class="btn-icon" onclick="closePensieroComposeModal()"><i class="fa-solid fa-xmark"></i></button>
+            <span class="modal-topbar-title">Pubblica un pensiero</span>
+        </div>
+        <div style="padding:24px">
+            <div style="display:flex;gap:12px;align-items:flex-start;margin-bottom:16px">
+                <img id="pc-avatar" src="images/default.png" style="width:44px;height:44px;border-radius:50%;object-fit:cover;flex-shrink:0">
+                <div style="flex:1">
+                    <textarea id="pensiero-text-input" style="width:100%;background:none;border:none;color:var(--text);font-family:'Poppins',sans-serif;font-size:1.1rem;resize:none;min-height:60px;outline:none;line-height:1.5" placeholder="Un pensiero... max 64 caratteri" maxlength="64" oninput="updatePensieroChar()"></textarea>
+                    <div style="font-size:.72rem;color:var(--text-muted);text-align:right" id="pensiero-char">64</div>
+                </div>
+            </div>
+            <button class="btn-claim" onclick="publishPensiero()" id="btn-publish-pensiero" disabled style="font-size:.875rem;padding:12px"><i class="fa-solid fa-bolt"></i> Pubblica pensiero</button>
+        </div>
+    </div>
+</div>
+
+<!-- LIST MODAL -->
+<div class="modal-overlay" id="listModal">
+    <div class="generic-modal" style="padding:0; text-align:left; overflow:hidden; display:flex; flex-direction:column; max-height:80vh; max-width:500px;">
+        <div class="modal-topbar">
+            <button class="btn-icon" onclick="closeListModal()"><i class="fa-solid fa-arrow-left"></i></button>
+            <span class="modal-topbar-title" id="list-modal-title">Utenti</span>
+        </div>
+        <div id="list-modal-content" style="overflow-y: auto; padding: 10px 0;"></div>
+    </div>
+</div>
+
+<!-- USERNAME MODAL -->
+<div class="modal-overlay" id="usernameModal">
+    <div class="generic-modal">
+        <div class="username-glyph"><i class="fa-solid fa-at"></i></div>
+        <h2>Scegli il tuo username</h2>
+        <p>Crea un handle unico per il tuo profilo AuraVerse. Gli altri potranno trovarti e menzionarti con <strong style="color:var(--primary)">@username</strong>.</p>
+        <div class="un-wrap">
+            <span class="un-at">@</span>
+            <input class="un-input" type="text" id="un-input" placeholder="iltuousername" maxlength="24" oninput="checkUN(this.value)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+        </div>
+        <div class="un-status" id="un-status"></div>
+        <button class="btn-claim" id="btn-claim" onclick="claimUN()" disabled><i class="fa-solid fa-rocket"></i> Reclama @username</button>
+        <div class="un-rules">Solo lettere, numeri e _. Minimo 3, massimo 24 caratteri.</div>
+    </div>
+</div>
+
+<!-- ALTRO MODAL -->
+<div class="modal-overlay" id="altroModal">
+    <div class="generic-modal" style="max-width:320px;padding:24px">
+        <div class="username-glyph" style="font-size:2rem;margin-bottom:10px"><i class="fa-solid fa-circle-plus"></i></div>
+        <h2 style="margin-bottom:20px">Altro</h2>
+        <div style="display:flex;flex-direction:column;gap:10px">
+            <a href="https://aurastudioitalia.it/extras/rules.html" target="_blank" class="nav-link" style="background:var(--surface-2);justify-content:flex-start"><i class="fa-solid fa-gavel"></i><span>Regole</span></a>
+            <button class="nav-link" onclick="openPreferencesModal()" style="background:var(--surface-2);justify-content:flex-start"><i class="fa-solid fa-sliders"></i><span>Preferenze Feed</span></button>
+            <a href="changelog.html" class="nav-link" style="background:var(--surface-2);justify-content:flex-start"><i class="fa-solid fa-list-ul"></i><span>Changelog</span></a>
+            <a href="https://privacy.aurastudioitalia.it/privacypolicy.html" target="_blank" class="nav-link" style="background:var(--surface-2);justify-content:flex-start"><i class="fa-solid fa-shield-halved"></i><span>Privacy Policy</span></a>
+            <a href="https://privacy.aurastudioitalia.it/tos.html" class="nav-link" style="background:var(--surface-2);justify-content:flex-start"><i class="fa-solid fa-file-contract"></i><span>Termini di Servizio</span></a>
+        </div>
+        <button class="btn-claim" onclick="closeAltroModal()" style="margin-top:20px;background:var(--surface-2);color:var(--text);box-shadow:none">Chiudi</button>
+    </div>
+</div>
+
+<!-- PREFERENCES MODAL -->
+<div class="modal-overlay" id="preferencesModal">
+    <div class="generic-modal" style="max-width:380px;padding:28px;text-align:left">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px">
+            <button class="btn-icon" onclick="closePreferencesModal()"><i class="fa-solid fa-arrow-left"></i></button>
+            <span style="font-weight:800;font-size:1.1rem">Preferenze Feed</span>
+        </div>
+        <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:20px;font-weight:300">Scegli come ordinare i post nel tuo feed principale.</p>
+        <div style="display:flex;flex-direction:column;gap:4px">
+            <div class="algo-option active" id="opt-dynamic" onclick="setAlgo('dynamic')">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+                    <strong style="font-size:0.9rem">Dinamico (Interesse)</strong>
+                    <i class="fa-solid fa-circle-check check-icon" style="color:var(--primary)"></i>
+                </div>
+                <p style="font-size:0.75rem;color:var(--text-muted);line-height:1.4">I post vengono ordinati in base alla pertinenza e all'engagement.</p>
+            </div>
+            <div class="algo-option" id="opt-chronological" onclick="setAlgo('chronological')">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+                    <strong style="font-size:0.9rem">Cronologico (Nuovi)</strong>
+                    <i class="fa-solid fa-circle-check check-icon" style="color:var(--primary)"></i>
+                </div>
+                <p style="font-size:0.75rem;color:var(--text-muted);line-height:1.4">Visualizza i post dal più recente al più vecchio senza filtri algoritmici.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- VERIFIED MODAL -->
+<div class="modal-overlay" id="verifiedModal">
+    <div class="generic-modal">
+        <div class="username-glyph" style="font-size:3.5rem;color:var(--primary)"><i class="fa-solid fa-circle-check"></i></div>
+        <h2>Account Verificato</h2>
+        <p>Questa spunta indica che l'account è stato autenticato ufficialmente da AuraVerse, confermando l'identità dell'utente o la sua rilevanza all'interno della piattaforma.</p>
+        <button class="btn-claim" onclick="closeVerifiedModal()">Ho capito</button>
+    </div>
+</div>
+
+<div class="toast" id="toast"><i id="toast-icon" class="fa-solid fa-check"></i><span id="toast-msg"></span></div>
+<button id="scrollToTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})"><i class="fa-solid fa-arrow-up"></i></button>
+
+<script>
+/* ═══════════════════════════════════════════════
+   FIREBASE
+═══════════════════════════════════════════════ */
+const firebaseConfig={apiKey:"AIzaSyDsrHAtIh5bsYDHa1wz0LMcmciChAoRikU",authDomain:"myauraid-f03c6.firebaseapp.com",projectId:"myauraid-f03c6",storageBucket:"myauraid-f03c6.appspot.com",messagingSenderId:"190478237725",appId:"1:190478237725:web:0d39907473f511b85a06f4"};
+if(!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+const auth=firebase.auth(), db=firebase.firestore();
+
+/* ═══════════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════════ */
+let ME=null, myData={}, myUsername=null, myVerified=false;
+/* Unico scrittore per i like: Cloudflare Worker (vedi likePost / likeModal) */
+const API_BASE='https://a-verse-api.aurastudio-italia.workers.dev';
+let activeAlgo = localStorage.getItem('aura_feed_algo') || 'dynamic';
+let currentTab='forYou', activePostId=null, activePostData=null, pendingImageUrl=null;
+/* Sezione Ricerca */
+let searchFilter='all', searchPageTerm='', searchPageTimer=null, searchPageSeq=0, searchPageLoaded=false;
+let searchRecent=[];
+let likedPosts=new Set(), repostedPosts=new Set();
+/* Voto del current user per sondaggio: postId -> indice opzione */
+const myVotes = new Map();
+let followingUIDs=new Set(), blockedUIDs=new Set();
+let lastDoc=null, isLoading=false, feedListener=null;
+let unTimer=null, unValid=false, searchTimer=null;
+let pendingGifUrl=null, pendingQuoteId=null, pendingPollData=null;
+let gifSearchTimer=null, mentionTimer=null, linkPreviewTimer=null;
+let currentStreak=0, myPinnedPostId=null;
+let pollVisible=false, gifPickerOpen=false;
+
+/* ═══════════════════════════════════════════════
+   USER CACHE con scadenza (5 minuti)
+═══════════════════════════════════════════════ */
+const userCache=new Map();
+const CACHE_TTL=5*60*1000;
+async function fetchUser(uid){
+    if(!uid) return null;
+    const cached=userCache.get(uid);
+    if(cached && Date.now()-cached.ts < CACHE_TTL) return cached.data;
+    try{
+        const snap=await db.collection('users').doc(uid).get();
+        if(snap.exists){
+            const d=snap.data();
+            userCache.set(uid,{data:d, ts:Date.now()});
+            return d;
+        }
+    }catch(e){}
+    return null;
+}
+function invalidateUserCache(uid){ userCache.delete(uid); }
+
+/* ═══════════════════════════════════════════════
+   TOAST (ora supporta 'success' | 'error' | 'info')
+═══════════════════════════════════════════════ */
+let toastTimer;
+function toast(msg,type='success'){
+    const t=document.getElementById('toast');
+    document.getElementById('toast-msg').textContent=msg;
+    const icons={success:'fa-solid fa-check',error:'fa-solid fa-xmark',info:'fa-solid fa-circle-info'};
+    document.getElementById('toast-icon').className=icons[type]||icons.success;
+    t.className=`toast ${type} show`;
+    clearTimeout(toastTimer);
+    toastTimer=setTimeout(()=>t.classList.remove('show'),3200);
+}
+
+/* ═══════════════════════════════════════════════
+   HELPERS
+═══════════════════════════════════════════════ */
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
+function fmt(txt){
+    if(!txt) return '';
+    let s=esc(txt);
+    s=s.replace(/(#\w+)/g,'<span class="hashtag" onclick="event.stopPropagation();searchTag(\'$1\')">$1</span>');
+    s=s.replace(/(@\w+)/g,'<span class="mention" onclick="event.stopPropagation();goUser(\'$1\')">$1</span>');
+    s=s.replace(/\n/g,'<br>');
+    return s;
+}
+function ago(d){
+    const s=Math.floor((Date.now()-d)/1000);
+    if(s<60) return s+'s';
+    if(s<3600) return Math.floor(s/60)+'m';
+    if(s<86400) return Math.floor(s/3600)+'h';
+    return d.toLocaleDateString('it-IT',{day:'numeric',month:'short'});
+}
+function fullDate(d){return d.toLocaleString('it-IT',{hour:'2-digit',minute:'2-digit',day:'numeric',month:'long',year:'numeric'})}
+function vBadge(v){return v?` <i class="verified-icon fa-solid fa-circle-check" onclick="event.stopPropagation();showVerifiedModal()" title="Profilo Verificato"></i>`:''}
+function safeAttr(s){return esc(s).replace(/\n/g,' ')}
+
+/* ═══════════════════════════════════════════════
+   AUTH
+═══════════════════════════════════════════════ */
+auth.onAuthStateChanged(async user=>{
+    if(!user){window.location.href='index.html';return}
+    ME=user;
+    const snap=await db.collection('users').doc(user.uid).get();
+    if(snap.exists) myData=snap.data();
+
+    const nSnap=await db.collection('nicknames').where('uid','==',user.uid).limit(1).get();
+    if(!nSnap.empty) myUsername=nSnap.docs[0].id;
+    else document.getElementById('usernameModal').classList.add('open');
+
+    myVerified=myData.verified===true;
+    myPinnedPostId=myData.pinnedPost||null;
+
+    await loadFollowing();
+    await loadBlocked();
+    await checkStreak();
+    await cleanupExpiredPensieri();
+
+    const name=`${myData.nome||''} ${myData.cognome||''}`.trim()||'Utente Aura';
+    const avatar=myData.profileImage||'images/default.png';
+
+    document.getElementById('sidebar-name').innerHTML=esc(name)+vBadge(myVerified)+(currentStreak>=3?`<span class="streak-badge">🔥${currentStreak}</span>`:'');
+    document.getElementById('sidebar-handle').textContent=myUsername?`@${myUsername}`:'@...';
+    document.getElementById('sidebar-avatar').src=avatar;
+    document.getElementById('compose-avatar').src=avatar;
+    document.getElementById('m-comment-avatar').src=avatar;
+    document.getElementById('quote-compose-avatar').src=avatar;
+    document.getElementById('pc-avatar').src=avatar;
+
+    setupInfiniteScroll();
+    setupNotifications();
+    setupScrollToTop();
+    loadFeed();
+    loadTrending();
+    loadSuggested();
+    loadPensieri();
+});
+
+/* ═══════════════════════════════════════════════
+   STREAK PUBBLICAZIONE
+═══════════════════════════════════════════════ */
+async function checkStreak(){
+    try{
+        const snap=await db.collection('verse')
+            .where('proprietario','==',ME.uid)
+            .orderBy('timestamp','desc')
+            .limit(30)
+            .get();
+        if(snap.empty){currentStreak=0;return}
+        const days=new Set();
+        snap.forEach(doc=>{
+            const d=doc.data().timestamp?.toDate();
+            if(d) days.add(d.toLocaleDateString('it-IT'));
+        });
+        const today=new Date().toLocaleDateString('it-IT');
+        let streak=0, checkDate=new Date();
+        let iterations=0;
+        while(iterations<60){
+            iterations++;
+            const ds=checkDate.toLocaleDateString('it-IT');
+            if(days.has(ds)){streak++;checkDate.setDate(checkDate.getDate()-1)}
+            else if(ds===today){checkDate.setDate(checkDate.getDate()-1)}
+            else break;
+        }
+        currentStreak=streak;
+    }catch(e){currentStreak=0}
+}
+
+/* ═══════════════════════════════════════════════
+   BLOCKED USERS
+═══════════════════════════════════════════════ */
+async function loadBlocked(){
+    blockedUIDs.clear();
+    try{
+        const snap=await db.collection('users').doc(ME.uid).collection('blocked').get();
+        snap.forEach(d=>blockedUIDs.add(d.id));
+    }catch(e){}
+}
+async function blockUser(targetUID){
+    if(!ME||targetUID===ME.uid) return;
+    const ref=db.collection('users').doc(ME.uid).collection('blocked').doc(targetUID);
+    await ref.set({since:firebase.firestore.FieldValue.serverTimestamp()});
+    blockedUIDs.add(targetUID);
+    toast('Utente bloccato.','success');
+    loadFeed();
+}
+async function unblockUser(targetUID){
+    await db.collection('users').doc(ME.uid).collection('blocked').doc(targetUID).delete();
+    blockedUIDs.delete(targetUID);
+    toast('Utente sbloccato.','success');
+}
+
+/* ═══════════════════════════════════════════════
+   FOLLOWING
+═══════════════════════════════════════════════ */
+async function loadFollowing(){
+    followingUIDs.clear();
+    try{
+        const snap=await db.collection('users').doc(ME.uid).collection('verse').where('type','==','follow').get();
+        snap.forEach(d=>followingUIDs.add(d.id));
+    }catch(e){}
+}
+async function followUser(targetUID,btn){
+    if(!ME||!targetUID||targetUID===ME.uid) return;
+    if(btn && btn.dataset.busy==='1') return;
+    const wasFollowing=followingUIDs.has(targetUID);
+    if(btn){btn.dataset.busy='1';btn.disabled=true}
+    try{
+        const data=await apiFetch('/users/'+encodeURIComponent(targetUID)+'/follow',wasFollowing?'DELETE':'POST');
+        /* Allineamento allo stato restituito dal server */
+        if(data.following) followingUIDs.add(targetUID); else followingUIDs.delete(targetUID);
+        if(btn){
+            if(data.following){btn.textContent='Seguito ✓';btn.classList.add('following')}
+            else{btn.textContent='Segui';btn.classList.remove('following')}
+        }
+        if(data.changed===true){
+            if(data.following){toast('Stai seguendo un nuovo utente! 👋','success');loadPensieri()}
+            else toast('Non stai più seguendo questo utente.','success');
+        }
+    }catch(e){
+        /* Ripristino stato precedente */
+        if(wasFollowing) followingUIDs.add(targetUID); else followingUIDs.delete(targetUID);
+        if(btn){
+            if(wasFollowing){btn.textContent='Seguito ✓';btn.classList.add('following')}
+            else{btn.textContent='Segui';btn.classList.remove('following')}
+        }
+        toast(e.message||'Impossibile aggiornare il follow.','error');
+    }finally{
+        if(btn){btn.dataset.busy='';btn.disabled=false}
+    }
+}
+
+/* ═══════════════════════════════════════════════
+   PULIZIA PENSIERI SCADUTI
+═══════════════════════════════════════════════ */
+async function cleanupExpiredPensieri(){
+    if(!ME) return;
+    const now = Date.now();
+    const cutoff = now - 24*60*60*1000;
+    try {
+        const snap = await db.collection('pensieri')
+            .where('uid', '==', ME.uid)
+            .get();
+        const batch = db.batch();
+        let found = false;
+        snap.forEach(doc => {
+            const ts = doc.data().timestamp?.toDate().getTime();
+            if(ts && ts < cutoff) { batch.delete(doc.ref); found = true; }
+        });
+        if(found) await batch.commit();
+    } catch(e) { console.error("Errore cleanup pensieri:", e); }
+}
+
+/* ═══════════════════════════════════════════════
+   PENSIERI
+═══════════════════════════════════════════════ */
+async function loadPensieri(){
+    const bar=document.getElementById('pensieri-bar');
+    const now=Date.now();
+    const cutoff=firebase.firestore.Timestamp.fromMillis(now-24*60*60*1000);
+
+    const followingList = Array.from(followingUIDs || []);
+    const uidsToFetch = Array.from(new Set([ME.uid, ...followingList])).slice(0, 30);
+
+    let pensieri=[];
+    try{
+        const snap=await db.collection('pensieri')
+            .where('uid','in',uidsToFetch)
+            .where('timestamp','>',cutoff)
+            .orderBy('timestamp','desc')
+            .limit(40)
+            .get();
+        snap.forEach(doc=>pensieri.push({id:doc.id,...doc.data()}));
+    }catch(e){
+        console.error("Errore caricamento pensieri:", e);
+    }
+
+    bar.innerHTML='';
+    const myThought = pensieri.find(p => p.uid === ME.uid);
+    const myAvatar=myData.profileImage||'images/default.png';
+    const myItem=document.createElement('div');
+    myItem.className='pensiero-item';
+
+    if(myThought){
+        myItem.innerHTML=`
+            <div class="pensiero-avatar-wrap has-thought" onclick="viewPensiero('${myThought.id}',true)">
+                <img src="${esc(myAvatar)}" onerror="this.src='images/default.png'">
+                <div class="pensiero-bubble">${esc(myThought.contenuto)}</div>
+            </div>
+            <div class="pensiero-name">Tu</div>`;
+    } else {
+        myItem.innerHTML=`
+            <div class="pensiero-avatar-wrap my-add" onclick="openPensieroCompose()">
+                <img src="${esc(myAvatar)}" onerror="this.src='images/default.png'">
+                <div class="pensiero-bubble">Pubblica un pensiero!</div>
+                <div class="pensiero-add-btn">+</div>
+            </div>
+            <div class="pensiero-name">Tu</div>`;
+    }
+    bar.appendChild(myItem);
+
+    const others = pensieri.filter(p => p.uid !== ME.uid);
+    const pensieriRendered = await Promise.all(others.map(async p => {
+        const u = await fetchUser(p.uid);
+        if (!u) return null;
+        const name = (u.nome || '').split(' ')[0] || 'Utente';
+        const avatar = u.profileImage || 'images/default.png';
+        return `
+            <div class="pensiero-item">
+                <div class="pensiero-avatar-wrap has-thought" onclick="viewPensiero('${p.id}',false)">
+                    <img src="${esc(avatar)}" onerror="this.src='images/default.png'">
+                    <div class="pensiero-bubble">${esc(p.contenuto)}</div>
+                </div>
+                <div class="pensiero-name">${esc(name)}</div>
+            </div>`;
+    }));
+
+    pensieriRendered.forEach(html => { if(html) bar.insertAdjacentHTML('beforeend', html); });
+}
+
+async function viewPensiero(pensieroId, isMine) {
+    const snap=await db.collection('pensieri').doc(pensieroId).get();
+    if(!snap.exists) return;
+    const p=snap.data();
+    const u=await fetchUser(p.uid);
+    const name=u?`${u.nome||''} ${u.cognome||''}`.trim():'Utente';
+    const avatar=u?.profileImage||'images/default.png';
+    const handle=u?.username||'';
+    const expires=p.timestamp?.toDate();
+
+    const diffMs = expires ? (expires.getTime() + 24*60*60*1000 - Date.now()) : 0;
+    const expiresIn = diffMs > 3600000 ? Math.floor(diffMs/3600000) + "h" : Math.max(0, Math.floor(diffMs/60000)) + "m";
+
+    document.getElementById('pm-avatar').src=avatar;
+    document.getElementById('pm-name').textContent=name;
+    document.getElementById('pm-handle').textContent='@'+handle;
+    document.getElementById('pm-content').textContent=p.contenuto||'';
+    document.querySelector('#pm-expires span').textContent=`Scade tra ${expiresIn}`;
+
+    document.querySelector('#pensieroModal .modal-topbar-title').textContent = isMine ? 'Il tuo pensiero' : 'Pensiero';
+
+    const actions=document.getElementById('pensiero-modal-actions');
+    actions.innerHTML='';
+    if(isMine){
+        const delBtn=document.createElement('button');
+        delBtn.className='btn-icon';
+        delBtn.innerHTML='<i class="fa-solid fa-trash" style="color:var(--danger);font-size:14px"></i>';
+        delBtn.title = "Elimina pensiero";
+        delBtn.onclick=() => {
+            if(confirm("Vuoi eliminare questo pensiero?")) deletePensiero(pensieroId);
+        };
+        actions.appendChild(delBtn);
+    }
+    document.getElementById('pensieroModal').classList.add('open');
+}
+
+async function deletePensiero(pensieroId){
+    await db.collection('pensieri').doc(pensieroId).delete();
+    toast('Pensiero eliminato.','success');
+    closePensieroModal();
+    loadPensieri();
+}
+
+function openPensieroCompose() {
+    document.getElementById('pensiero-text-input').value = '';
+    document.getElementById('pensiero-char').textContent = '64';
+    const btn = document.getElementById('btn-publish-pensiero');
+    btn.disabled = true;
+    btn.innerHTML = `<i class="fa-solid fa-bolt"></i> Pubblica pensiero`;
+    document.getElementById('pensieroComposeModal').classList.add('open');
+}
+function closePensieroModal(){document.getElementById('pensieroModal').classList.remove('open')}
+function closePensieroComposeModal(){document.getElementById('pensieroComposeModal').classList.remove('open')}
+function updatePensieroChar(){
+    const v=document.getElementById('pensiero-text-input').value;
+    document.getElementById('pensiero-char').textContent=64-v.length;
+    document.getElementById('btn-publish-pensiero').disabled=v.trim().length===0;
+}
+async function publishPensiero(){
+    const text=document.getElementById('pensiero-text-input').value.trim();
+    if(!text || !ME) return;
+
+    const btn = document.getElementById('btn-publish-pensiero');
+    const originalContent = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Pubblicazione...';
+
+    try {
+        const existing = await db.collection('pensieri').where('uid', '==', ME.uid).get();
+        const isNew = existing.empty;
+        const batch = db.batch();
+        existing.forEach(d => batch.delete(d.ref));
+        await batch.commit();
+
+        await db.collection('pensieri').add({
+            contenuto: text,
+            uid: ME.uid,
+            timestamp: firebase.firestore.FieldValue.serverTimestamp()
+        });
+
+        toast(isNew ? 'Pensiero pubblicato! 💭' : 'Pensiero aggiornato! 💭', 'success');
+        closePensieroComposeModal();
+        loadPensieri();
+    } catch (e) {
+        toast('Errore nella pubblicazione', 'error');
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalContent;
+    }
+}
+
+/* ═══════════════════════════════════════════════
+   COMPOSE
+═══════════════════════════════════════════════ */
+function scrollToCompose(){document.getElementById('compose-box').scrollIntoView({behavior:'smooth'});setTimeout(()=>document.getElementById('compose-text').focus(),400)}
+function ins(s){const ta=document.getElementById('compose-text');ta.value+=s;updateChar();ta.focus()}
+
+function updateChar(){
+    const ta=document.getElementById('compose-text');
+    const left=500-ta.value.length;
+    const el=document.getElementById('char-count');
+    el.textContent=left;
+    el.className='char-count'+(left<50?(left<0?' danger':' warn'):'');
+    const hasContent = ta.value.trim().length>0 || !!pendingGifUrl || !!pendingImageUrl || !!getPollData();
+    document.getElementById('btn-post').disabled = !hasContent || left<0;
+}
+
+/* Un solo allegato media alla volta (immagine / GIF / sondaggio) per evitare stati incoerenti */
+function clearOtherMedia(keep){
+    if(keep!=='image') removeImage(true);
+    if(keep!=='gif') removeGif(true);
+    if(keep!=='poll') removePoll(true);
+}
+
+async function handleImageSelect(input) {
+    const file = input.files[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+        toast("File troppo grande (Max 5MB)", "error");
+        input.value='';
+        return;
+    }
+    clearOtherMedia('image');
+    const previewWrap = document.getElementById('image-preview-wrap');
+    const previewImg = document.getElementById('image-preview-img');
+    previewWrap.style.display = 'block';
+    previewImg.style.opacity = '0.5';
+    const formData = new FormData();
+    formData.append('image', file);
+    try {
+        const response = await fetch('https://verse-images-api.aurastudioitalia.it/upload-post', {
+            method: 'POST',
+            body: formData
+        });
+        const result = await response.json();
+        if (result.success) {
+            pendingImageUrl = result.imageUrl;
+            previewImg.src = result.imageUrl;
+            previewImg.style.opacity = '1';
+            updateChar();
+        } else {
+            toast(result.message || "Errore caricamento", "error");
+            removeImage();
+        }
+    } catch (e) {
+        toast("Errore di connessione", "error");
+        removeImage();
+    }
+}
+
+function removeImage(silent) {
+    pendingImageUrl = null;
+    document.getElementById('image-preview-wrap').style.display = 'none';
+    document.getElementById('image-upload').value = '';
+    if(!silent) updateChar();
+}
+
+/* MENTION AUTOCOMPLETE */
+async function detectMention(ta){
+    const val=ta.value;
+    const pos=ta.selectionStart;
+    const before=val.slice(0,pos);
+    const match=before.match(/@(\w{1,20})$/);
+    if(!match){hideMentionDropdown();return}
+    const term=match[1].toLowerCase();
+    clearTimeout(mentionTimer);
+    mentionTimer=setTimeout(async()=>{
+        const snap=await db.collection('nicknames').orderBy(firebase.firestore.FieldPath.documentId()).startAt(term).endAt(term+'\uf8ff').limit(5).get();
+        if(snap.empty){hideMentionDropdown();return}
+        const dd=document.getElementById('mention-dropdown');
+        dd.innerHTML='';
+        for(const doc of snap.docs){
+            const uid=doc.data().uid;
+            const u=await fetchUser(uid);
+            if(!u) continue;
+            const name=`${u.nome||''} ${u.cognome||''}`.trim();
+            const item=document.createElement('div');
+            item.className='mention-dd-item';
+            item.innerHTML=`<img src="${esc(u.profileImage||'images/default.png')}" onerror="this.src='images/default.png'"><div><strong>@${esc(doc.id)}</strong> <span>${esc(name)}</span></div>`;
+            item.onclick=()=>{
+                const newVal=val.slice(0,pos-match[0].length)+'@'+doc.id+' '+val.slice(pos);
+                ta.value=newVal;
+                ta.focus();
+                hideMentionDropdown();
+                updateChar();
+            };
+            dd.appendChild(item);
+        }
+        dd.style.display='block';
+    },300);
+}
+function hideMentionDropdown(){const dd=document.getElementById('mention-dropdown');if(dd) dd.style.display='none'}
+
+/* LINK PREVIEW */
+async function detectLink(ta){
+    const val=ta.value;
+    const match=val.match(/https?:\/\/[^\s]+/);
+    const el=document.getElementById('link-preview-compose');
+    if(!match){el.style.display='none';el.innerHTML='';return}
+    const url=match[0];
+    clearTimeout(linkPreviewTimer);
+    linkPreviewTimer=setTimeout(async()=>{
+        try{
+            const domain=new URL(url).hostname.replace('www.','');
+            el.style.display='block';
+            el.innerHTML=`<div class="link-preview" onclick="window.open('${esc(url)}','_blank')">
+                <div class="link-preview-body">
+                    <div class="link-preview-domain"><i class="fa-solid fa-link" style="font-size:.6rem;margin-right:3px"></i>${esc(domain)}</div>
+                    <div class="link-preview-title">${esc(url.slice(0,80))}${url.length>80?'...':''}</div>
+                    <div class="link-preview-desc">Clicca per aprire il link</div>
+                </div>
+            </div>`;
+        }catch(e){el.style.display='none'}
+    },600);
+}
+
+/* GIF PICKER */
+const GIPHY_KEY='Mx5KdsE1mXrRL8bndzYCYYAvIkSDrmET';
+function toggleGifPicker(){
+    gifPickerOpen=!gifPickerOpen;
+    const picker=document.getElementById('gif-picker');
+    picker.style.display=gifPickerOpen?'block':'none';
+    if(gifPickerOpen){loadTrendingGifs();document.getElementById('gif-search-input').focus()}
+}
+async function loadTrendingGifs(){
+    const grid=document.getElementById('gif-grid');
+    grid.innerHTML='<div style="grid-column:1/-1;text-align:center;padding:16px"><div class="spinner" style="margin:auto"></div></div>';
+    try{
+        const r=await fetch(`https://api.giphy.com/v1/gifs/trending?api_key=${GIPHY_KEY}&limit=12&rating=g`);
+        const d=await r.json();
+        renderGifs(d.data||[]);
+    }catch(e){grid.innerHTML='<div style="grid-column:1/-1;text-align:center;padding:12px;font-size:.75rem;color:var(--text-muted)">GIF non disponibili al momento.</div>'}
+}
+function searchGifs(q){
+    clearTimeout(gifSearchTimer);
+    if(!q.trim()){loadTrendingGifs();return}
+    gifSearchTimer=setTimeout(async()=>{
+        const grid=document.getElementById('gif-grid');
+        grid.innerHTML='<div style="grid-column:1/-1;text-align:center;padding:16px"><div class="spinner" style="margin:auto"></div></div>';
+        try{
+            const r=await fetch(`https://api.giphy.com/v1/gifs/search?api_key=${GIPHY_KEY}&q=${encodeURIComponent(q)}&limit=12&rating=g`);
+            const d=await r.json();
+            renderGifs(d.data||[]);
+        }catch(e){}
+    },400);
+}
+function renderGifs(gifs){
+    const grid=document.getElementById('gif-grid');
+    if(!gifs.length){grid.innerHTML='<div style="grid-column:1/-1;text-align:center;padding:12px;font-size:.75rem;color:var(--text-muted)">Nessuna GIF trovata.</div>';return}
+    grid.innerHTML='';
+    gifs.forEach(g=>{
+        const img=document.createElement('img');
+        img.src=g.images?.fixed_width?.url || g.images?.fixed_width_small?.url || '';
+        img.onclick=()=>selectGif(g.images?.original?.url || img.src, g.images?.fixed_width?.url || img.src);
+        img.loading='lazy';
+        grid.appendChild(img);
+    });
+}
+function selectGif(originalUrl, previewUrl){
+    clearOtherMedia('gif');
+    pendingGifUrl=originalUrl;
+    document.getElementById('gif-preview-img').src=previewUrl;
+    document.getElementById('gif-preview-wrap').style.display='block';
+    document.getElementById('gif-picker').style.display='none';
+    gifPickerOpen=false;
+    updateChar();
+}
+function removeGif(silent){
+    pendingGifUrl=null;
+    document.getElementById('gif-preview-wrap').style.display='none';
+    document.getElementById('gif-preview-img').src='';
+    if(!silent) updateChar();
+}
+
+/* POLL */
+function togglePoll(){
+    if(!pollVisible) clearOtherMedia('poll');
+    pollVisible=!pollVisible;
+    document.getElementById('poll-builder').style.display=pollVisible?'block':'none';
+    updateChar();
+}
+function addPollOption(){
+    const cont=document.getElementById('poll-options-builder');
+    if(cont.children.length>=4) return;
+    const inp=document.createElement('input');
+    inp.className='poll-option-input';
+    inp.placeholder=`Opzione ${cont.children.length+1}...`;
+    inp.maxLength=50;
+    inp.oninput=updateChar;
+    cont.appendChild(inp);
+}
+function removePoll(silent){
+    pollVisible=false;
+    document.getElementById('poll-builder').style.display='none';
+    if(!silent) updateChar();
+}
+function getPollData(){
+    if(!pollVisible) return null;
+    const inputs=document.querySelectorAll('#poll-options-builder .poll-option-input');
+    const options=Array.from(inputs).map(i=>i.value.trim()).filter(Boolean);
+    if(options.length<2) return null;
+    const dur=parseInt(document.getElementById('poll-duration').value)||3;
+    const expires=new Date(Date.now()+dur*24*60*60*1000);
+    return{options,tally:{},totalVotes:0,expires:firebase.firestore.Timestamp.fromDate(expires)};
+}
+
+/* QUOTE */
+function setQuote(postId, postData){
+    pendingQuoteId=postId;
+    const preview=document.getElementById('quote-preview');
+    preview.style.display='block';
+    const name=postData.authorName||'Utente';
+    const handle=postData.username||'';
+    const avatar=postData.authorAvatar||'images/default.png';
+    preview.innerHTML=`
+        <div class="quote-header">
+            <img src="${esc(avatar)}" onerror="this.src='images/default.png'">
+            <strong>${esc(name)}</strong>
+            <span>@${esc(handle)}</span>
+        </div>
+        <div class="quote-text">${fmt(postData.contenuto||'')}</div>
+        <button onclick="clearQuote()" style="background:none;border:none;color:var(--text-muted);font-size:.72rem;cursor:pointer;margin-top:4px">✕ Rimuovi</button>`;
+}
+function clearQuote(){
+    pendingQuoteId=null;
+    const preview=document.getElementById('quote-preview');
+    preview.style.display='none';
+    preview.innerHTML='';
+}
+
+async function publishPost(){
+    const text=document.getElementById('compose-text').value.trim();
+    const pollData=getPollData();
+    if(!text&&!pendingGifUrl&&!pendingImageUrl&&!pollData) return;
+    if(!ME) return;
+    const btn=document.getElementById('btn-post');
+    btn.disabled=true; btn.textContent='...';
+    try{
+        const postObj={
+            contenuto:text,
+            proprietario:ME.uid,
+            username:myUsername||'',
+            authorName:`${myData.nome||''} ${myData.cognome||''}`.trim()||'Utente Aura',
+            authorAvatar:myData.profileImage||'',
+            authorVerified:myVerified,
+            timestamp:firebase.firestore.FieldValue.serverTimestamp(),
+            likesCount:0, commentsCount:0, repostsCount:0, views:0,
+            pinned:false
+        };
+        if(pendingGifUrl) postObj.gifUrl=pendingGifUrl;
+        if(pendingImageUrl) postObj.postImage=pendingImageUrl;
+        if(pendingQuoteId) postObj.quoteOf=pendingQuoteId;
+        if(pollData) postObj.poll=pollData;
+        await db.collection('verse').add(postObj);
+        document.getElementById('compose-text').value='';
+        removeGif(true); removeImage(true); clearQuote(); removePoll(true);
+        updateChar();
+        toast('Post pubblicato! ✨','success');
+        await checkStreak();
+        if(currentStreak>=3) toast(`🔥 Streak ${currentStreak} giorni! Continua così!`,'success');
+        refreshFeed();
+    }catch(e){toast('Errore: '+e.message,'error')}
+    btn.disabled=false; btn.textContent='Pubblica';
+}
+
+/* ═══════════════════════════════════════════════
+   FEED — ALGORITMICO "PER TE"
+═══════════════════════════════════════════════ */
+function scorePost(data){
+    const now=Date.now();
+    const age=(now-(data.timestamp?.toDate()?.getTime()||now))/3600000;
+    const likes=data.likesCount||0;
+    const comments=data.commentsCount||0;
+    const reposts=data.repostsCount||0;
+    const engagement=likes*1+comments*2+reposts*1.5;
+    return engagement / Math.pow(age+2,1.3);
+}
+
+async function loadFeed(append=false){
+    if(isLoading) return;
+    isLoading=true;
+    const c=document.getElementById('feed-container');
+    if(!append){c.innerHTML='<div class="feed-loading"><div class="spinner"></div></div>';lastDoc=null;}
+
+    try{
+        let snap;
+        if(currentTab==='trending'){
+            snap=await db.collection('verse').orderBy('likesCount','desc').limit(30).get();
+        } else if(currentTab==='following'){
+            if(followingUIDs.size===0){
+                c.innerHTML=`<div class="empty-state"><span class="empty-icon"><i class="fa-solid fa-user-group"></i></span><h3>Nessuno da seguire ancora</h3><p>Segui altri utenti per vedere i loro post qui.</p></div>`;
+                isLoading=false; return;
+            }
+            const uids=[...followingUIDs,ME.uid].slice(0,30);
+            let q=db.collection('verse').where('proprietario','in',uids).orderBy('timestamp','desc');
+            if(append&&lastDoc) q=q.startAfter(lastDoc);
+            snap=await q.limit(15).get();
+            if(!snap.empty) lastDoc=snap.docs[snap.docs.length-1];
+        } else {
+            let q=db.collection('verse').orderBy('timestamp','desc');
+            if(append&&lastDoc) q=q.startAfter(lastDoc);
+            snap=await q.limit(40).get();
+            if(!snap.empty) lastDoc=snap.docs[snap.docs.length-1];
+        }
+
+        if(snap.empty&&!append){
+            c.innerHTML=`<div class="empty-state"><span class="empty-icon"><i class="fa-solid fa-satellite-dish"></i></span><h3>Nessun post ancora</h3><p>Sii il primo a scrivere qualcosa!</p></div>`;
+            isLoading=false; return;
+        }
+
+        let posts=[];
+        snap.forEach(doc=>posts.push({id:doc.id,...doc.data()}));
+
+        posts=posts.filter(p=>!blockedUIDs.has(p.proprietario));
+
+        if(currentTab==='forYou' && activeAlgo==='dynamic'){
+            posts.sort((a,b)=>scorePost(b)-scorePost(a));
+        }
+
+        await Promise.all(posts.map(p=>Promise.all([
+            db.collection('verse').doc(p.id).collection('likes').doc(ME.uid).get()
+                .then(s=>{if(s.exists)likedPosts.add(p.id);else likedPosts.delete(p.id)}).catch(()=>{}),
+            db.collection('verse').doc(p.id).collection('reposts').doc(ME.uid).get()
+                .then(s=>{if(s.exists)repostedPosts.add(p.id);else repostedPosts.delete(p.id)}).catch(()=>{}),
+            loadMyVote(p)
+        ])));
+
+        if(!append) c.innerHTML='';
+
+        if(!append && currentTab==='forYou' && myPinnedPostId){
+            try{
+                const pinnedSnap=await db.collection('verse').doc(myPinnedPostId).get();
+                if(pinnedSnap.exists){
+                    const pinnedData={id:pinnedSnap.id,...pinnedSnap.data()};
+                    await loadMyVote(pinnedData);
+                    const pinnedCard=buildCard(pinnedData,0,true);
+                    c.insertBefore(pinnedCard,c.firstChild);
+                }
+            }catch(e){}
+        }
+
+        posts.forEach((data,i)=>{
+            if(myPinnedPostId&&data.id===myPinnedPostId&&!append&&currentTab==='forYou') return;
+            c.appendChild(buildCard(data,i*30));
+        });
+    }catch(e){
+        console.error(e);
+        if(!append) c.innerHTML=`<div class="empty-state"><p style="color:var(--text-muted)">Errore nel caricamento del feed.</p></div>`;
+    }
+    isLoading=false;
+    document.getElementById('new-posts-banner').style.display='none';
+}
+
+function refreshFeed(){
+    lastDoc=null;
+    loadFeed(false);
+}
+
+function setupInfiniteScroll(){
+    const obs=new IntersectionObserver(entries=>{
+        if(entries[0].isIntersecting&&lastDoc&&!isLoading&&currentTab!=='notifications') loadFeed(true);
+    },{threshold:0.1,rootMargin:'200px'});
+    const sentinel=document.createElement('div');
+    sentinel.id='scroll-sentinel';
+    sentinel.style.height='20px';
+    document.getElementById('feed-container').after(sentinel);
+    obs.observe(sentinel);
+}
+
+function setupFeedListener(){
+    if(feedListener) feedListener();
+    const latestTimestamp=firebase.firestore.Timestamp.now();
+    feedListener=db.collection('verse').where('timestamp','>',latestTimestamp).onSnapshot(snap=>{
+        if(!snap.empty&&currentTab==='forYou'){
+            document.getElementById('new-posts-banner').style.display='flex';
+        }
+    });
+}
+
+/* ═══════════════════════════════════════════════
+   BUILD CARD
+═══════════════════════════════════════════════ */
+function buildCard(data,delay=0,pinned=false){
+    const card=document.createElement('div');
+    card.className='post-card';
+    card.style.animationDelay=delay+'ms';
+    const avatar=data.authorAvatar||'images/default.png';
+    const name=data.authorName||'Utente';
+    const handle=data.username||'';
+    const time=data.timestamp?ago(data.timestamp.toDate()):'';
+    const isLiked=likedPosts.has(data.id);
+    const isReposted=repostedPosts.has(data.id);
+    const isOwn=data.proprietario===ME?.uid;
+    const v=vBadge(data.authorVerified);
+    const isBlocked=blockedUIDs.has(data.proprietario);
+
+    if(isBlocked){
+        card.innerHTML=`<div class="blocked-overlay"><i class="fa-solid fa-ban" style="color:var(--text-muted)"></i><span>Contenuto di un utente bloccato</span></div>`;
+        return card;
+    }
+
+    let pollHtml='';
+    if(data.poll){
+        pollHtml=buildPollHtml(data.id, data.poll, data.proprietario);
+    }
+
+    let gifHtml='';
+    if(data.gifUrl){
+        gifHtml=`<img class="post-media" src="${esc(data.gifUrl)}" style="cursor:default" onclick="event.stopPropagation()" oncontextmenu="return false;" draggable="false" alt="GIF" loading="lazy">`;
+    }
+    let imgHtml='';
+    if(data.postImage){
+        imgHtml=`<img class="post-media" src="${esc(data.postImage)}" style="cursor:pointer" onclick="event.stopPropagation();openImageViewer('${esc(data.postImage)}','${safeAttr(handle)}')" oncontextmenu="return false;" draggable="false" alt="Post image" loading="lazy">`;
+    }
+
+    let quoteHtml='';
+    if(data.quoteOf){
+        quoteHtml=`<div class="quote-box" id="quote-${data.id}" onclick="event.stopPropagation();openPost('${data.quoteOf}')"><div style="font-size:.75rem;color:var(--text-muted)"><i class="fa-solid fa-spinner fa-spin"></i> Caricamento...</div></div>`;
+    }
+
+    card.innerHTML=`
+        ${pinned?`<div style="width:100%;margin-bottom:6px"><div class="post-pinned-badge"><i class="fa-solid fa-thumbtack"></i> Post fissato</div></div>`:''}
+        <img class="post-avatar" src="${esc(avatar)}" onerror="this.src='images/default.png'" alt="" onclick="event.stopPropagation();window.location.href='profile.html?user=${safeAttr(handle)}'">
+        <div class="post-body">
+            <div class="post-header">
+                <a class="post-author-name" href="profile.html?user=${safeAttr(handle)}" onclick="event.stopPropagation();window.location.href='profile.html?user=${safeAttr(handle)}';return false;">${esc(name)}${v}</a>
+                <span class="post-handle">@${esc(handle)}</span>
+                <span class="post-dot">·</span>
+                <span class="post-time">${time}</span>
+                <div class="post-menu-wrap" id="menuwrap-${data.id}">
+                    <button class="post-menu-btn" onclick="event.stopPropagation();toggleMenu('${data.id}',this)"><i class="fa-solid fa-ellipsis"></i></button>
+                    <div class="dropdown" id="menu-${data.id}" style="display:none">
+                        <div class="dd-item" onclick="event.stopPropagation();copyLink('${data.id}')"><i class="fa-solid fa-link"></i>Copia link</div>
+                        <div class="dd-item" onclick="event.stopPropagation();shareNative('${data.id}')"><i class="fa-solid fa-arrow-up-from-bracket"></i>Condividi</div>
+                        ${isOwn?`
+                            <div class="dd-item" onclick="event.stopPropagation();togglePin('${data.id}')"><i class="fa-solid fa-thumbtack"></i>${myPinnedPostId===data.id?'Rimuovi pin':'Fissa in alto'}</div>
+                            <div class="dd-item danger" onclick="event.stopPropagation();deletePost('${data.id}',event)"><i class="fa-solid fa-trash"></i>Elimina</div>
+                        `:`
+                            <div class="dd-item danger" onclick="event.stopPropagation();reportPost('${data.id}')"><i class="fa-solid fa-flag"></i>Segnala</div>
+                            <div class="dd-item danger" onclick="event.stopPropagation();blockUser('${data.proprietario}')"><i class="fa-solid fa-ban"></i>Blocca utente</div>
+                        `}
+                    </div>
+                </div>
+            </div>
+            <div class="post-content">${fmt(data.contenuto||'')}</div>
+            ${gifHtml}
+            ${imgHtml}
+            ${pollHtml}
+            ${quoteHtml}
+            <div class="post-actions">
+                <button class="post-action" onclick="event.stopPropagation();openPost('${data.id}')"><i class="fa-regular fa-comment"></i><span>${data.commentsCount||0}</span></button>
+                <button class="post-action${isReposted?' reposted':''}" id="rep-${data.id}" onclick="event.stopPropagation();handleRepostClick('${data.id}',this)">
+                    <i class="fa-solid fa-retweet"></i><span>${data.repostsCount||0}</span>
+                </button>
+                <button class="post-action${isLiked?' liked':''}" id="like-${data.id}" onclick="event.stopPropagation();likePost('${data.id}',this,'${data.proprietario}')">
+                    <i class="fa-${isLiked?'solid':'regular'} fa-heart"></i><span>${data.likesCount||0}</span>
+                </button>
+            </div>
+        </div>`;
+
+    card.addEventListener('click',()=>openPost(data.id));
+
+    if(data.quoteOf){
+        db.collection('verse').doc(data.quoteOf).get().then(s=>{
+            const qbox=document.getElementById('quote-'+data.id);
+            if(!qbox||!s.exists) return;
+            const qd=s.data();
+            const qname=qd.authorName||'Utente';
+            const qhandle=qd.username||'';
+            const qavatar=qd.authorAvatar||'images/default.png';
+            qbox.innerHTML=`
+                <div class="quote-header"><img src="${esc(qavatar)}" onerror="this.src='images/default.png'"><strong>${esc(qname)}</strong><span>@${esc(qhandle)}</span></div>
+                <div class="quote-text">${fmt((qd.contenuto||'').slice(0,120))}</div>`;
+        }).catch(()=>{});
+    }
+
+    fetchUser(data.proprietario).then(u=>{
+        if(!u) return;
+        const n=`${u.nome||''} ${u.cognome||''}`.trim()||'Utente';
+        const h=u.username||'';
+        const pfp=u.profileImage||'images/default.png';
+        const isV=u.verified===true;
+        const nameEl=card.querySelector('.post-author-name');
+        const handleEl=card.querySelector('.post-handle');
+        const avatarEl=card.querySelector('.post-avatar');
+        if(nameEl) nameEl.innerHTML=esc(n)+vBadge(isV);
+        if(handleEl) handleEl.textContent='@'+h;
+        if(avatarEl){avatarEl.src=pfp;avatarEl.onclick=e=>{e.stopPropagation();window.location.href=`profile.html?user=${h}`}}
+        if(nameEl){nameEl.href=`profile.html?user=${h}`;nameEl.onclick=e=>{e.stopPropagation();window.location.href=`profile.html?user=${h}`;return false;}}
+    });
+
+    return card;
+}
+
+/* ═══════════════════════════════════════════════
+   POLL RENDERING
+   Lo stato del sondaggio (tally/totalVotes) è scritto solo dal Worker;
+   il voto dell'utente viene letto una sola volta da verse/{id}/voti/{uid}.
+═══════════════════════════════════════════════ */
+async function loadMyVote(post){
+    if(!ME||!post||!post.id) return;
+    try{
+        const s=await db.collection('verse').doc(post.id).collection('voti').doc(ME.uid).get();
+        if(s.exists){
+            const v=s.data();
+            const scelta=(v&&typeof v.scelta!=='undefined')?v.scelta:v.opzione;
+            if(typeof scelta==='number') myVotes.set(post.id,scelta);
+            else myVotes.delete(post.id);
+        } else {
+            myVotes.delete(post.id);
+        }
+    }catch(e){ myVotes.delete(post.id); }
+}
+
+function buildPollHtml(postId, poll, ownerUid){
+    const now=new Date();
+    const expired=!!(poll.expires && poll.expires.toDate && poll.expires.toDate()<now);
+    const total=poll.totalVotes||0;
+    const tally=poll.tally||{};
+    const myVote=myVotes.get(postId);
+    const isOwner = ME && ME.uid === ownerUid;
+    const canVote=!expired && !isOwner;
+    const showPct=expired||(myVote !== undefined && myVote !== null);
+    const opts=poll.options||[];
+    const winnerVotes=Math.max(0,...opts.map((_,i)=>tally[i]||tally[String(i)]||0));
+
+    let html=`<div class="poll-card" onclick="event.stopPropagation()">`;
+    opts.forEach((opt,i)=>{
+        const votes=tally[i]||tally[String(i)]||0;
+        const pct=total>0?Math.round(votes/total*100):0;
+        const isWinner=showPct&&votes===winnerVotes&&votes>0;
+        const isMyVote=myVote===i;
+        html+=`<div class="poll-option${showPct?' voted':''}${isWinner?' winner':''}${isMyVote?' my-vote':''}" onclick="${canVote?`votePoll('${postId}',${i})`:''}">
+            ${showPct?`<div class="poll-fill" style="width:${pct}%"></div>`:''}
+            <span class="poll-option-text">${esc(opt)}</span>
+            <div style="display:flex; align-items:center; gap:8px; position:relative;">
+                ${isOwner && total > 0 ? `<i class="fa-solid fa-users-viewfinder" style="font-size:0.75rem; color:var(--primary); cursor:pointer;" onclick="event.stopPropagation(); showVoters('${postId}', ${i})" title="Vedi chi ha votato"></i>` : ''}
+                ${showPct?`<span class="poll-option-pct">${pct}%</span>`:''}
+            </div>
+        </div>`;
+    });
+    const expiresLabel=expired?'Sondaggio chiuso':(poll.expires&&poll.expires.toDate?`Scade ${ago(poll.expires.toDate())}`:'');
+    html+=`<div class="poll-footer"><span>${total} voti</span><span>·</span><span>${expiresLabel}</span></div></div>`;
+    return html;
+}
+
+async function refreshPollUI(postId){
+    try{
+        const snap=await db.collection('verse').doc(postId).get();
+        if(!snap.exists) return;
+        const data={id:snap.id,...snap.data()};
+        if(!data.poll) return;
+        const html=buildPollHtml(postId,data.poll,data.proprietario);
+        document.querySelectorAll('.post-card').forEach(c=>{
+            if(c.querySelector(`[id="like-${postId}"]`)){
+                const pollBox=c.querySelector('.poll-card');
+                if(pollBox) pollBox.outerHTML=html;
+            }
+        });
+        if(activePostId===postId){
+            const mpollbox=document.getElementById('m-poll-box');
+            if(mpollbox) mpollbox.innerHTML=html;
+            if(activePostData && activePostData.id===postId) activePostData.poll=data.poll;
+        }
+    }catch(e){}
+}
+
+async function votePoll(postId, optionIndex){
+    if(!ME || window['voting_' + postId]) return;
+    window['voting_' + postId] = true;
+    const oldVote=myVotes.get(postId);
+    try {
+        if(oldVote===optionIndex){
+            await apiFetch('/verse/'+encodeURIComponent(postId)+'/vote','DELETE');
+            myVotes.delete(postId);
+            toast('Voto rimosso.', 'success');
+        } else {
+            await apiFetch('/verse/'+encodeURIComponent(postId)+'/vote','POST',{scelta:optionIndex});
+            myVotes.set(postId,optionIndex);
+            toast(oldVote===undefined ? 'Voto registrato! 📊' : 'Voto modificato! 📊', 'success');
+        }
+        await refreshPollUI(postId);
+    } catch(e) {
+        /* Ripristino stato precedente */
+        if(oldVote===undefined) myVotes.delete(postId); else myVotes.set(postId,oldVote);
+        toast(e.message||'Errore nel voto.','error');
+    } finally {
+        delete window['voting_' + postId];
+    }
+}
+
+async function showVoters(postId, optionIndex) {
+    const snap = await db.collection('verse').doc(postId).get();
+    if (!snap.exists) return;
+    const poll = snap.data().poll;
+    if (!poll) return;
+
+    document.getElementById('list-modal-title').textContent = 'Votanti: ' + ((poll.options||[])[optionIndex]||'');
+    const content = document.getElementById('list-modal-content');
+    content.innerHTML = '<div class="feed-loading" style="padding:40px 20px;"><div class="spinner"></div></div>';
+    document.getElementById('listModal').classList.add('open');
+
+    let uids=[];
+    try{
+        const vSnap=await db.collection('verse').doc(postId).collection('voti').where('scelta','==',optionIndex).get();
+        vSnap.forEach(d=>uids.push(d.id));
+    }catch(e){
+        content.innerHTML='<div style="text-align:center;padding:20px;color:var(--text-muted);font-size:.82rem">Impossibile caricare i votanti.</div>';
+        return;
+    }
+
+    if (uids.length === 0) {
+        content.innerHTML='<div style="text-align:center;padding:20px;color:var(--text-muted);font-size:.82rem">Nessun voto per questa opzione.</div>';
+        return;
+    }
+
+    content.innerHTML = '';
+    for (let uid of uids) {
+        const u = await fetchUser(uid);
+        if (!u) continue;
+        const name = `${u.nome || ''} ${u.cognome || ''}`.trim() || 'Utente Aura';
+        const handle = u.username || '';
+        const avatar = u.profileImage || 'images/default.png';
+        const isV = u.verified === true;
+
+        const item = document.createElement('div');
+        item.className = 'follow-item';
+        item.style.padding = '12px 20px';
+        item.style.cursor = 'pointer';
+        item.style.borderBottom = '1px solid var(--outline)';
+        item.onclick = () => window.location.href = `profile.html?user=${handle}`;
+        item.innerHTML = `<img src="${esc(avatar)}" onerror="this.src='images/default.png'"><div class="follow-info"><div class="follow-name">${esc(name)}${vBadge(isV)}</div><div class="follow-handle">@${esc(handle)}</div></div>`;
+        content.appendChild(item);
+    }
+}
+
+/* ═══════════════════════════════════════════════
+   PIN POST
+═══════════════════════════════════════════════ */
+async function togglePin(postId){
+    if(!ME) return;
+    const userRef=db.collection('users').doc(ME.uid);
+    if(myPinnedPostId===postId){
+        myPinnedPostId=null;
+        await userRef.update({pinnedPost:firebase.firestore.FieldValue.delete()});
+        toast('Post rimosso dal pin.','success');
+    } else {
+        myPinnedPostId=postId;
+        await userRef.update({pinnedPost:postId});
+        toast('Post fissato in alto! 📌','success');
+    }
+    loadFeed();
+}
+
+/* ═══════════════════════════════════════════════
+   LIKE & REPOST
+═══════════════════════════════════════════════ */
+/* Helper API: chiama il Worker con il token Firebase dell'utente corrente */
+async function apiFetch(path,method='GET',body=null){
+    const user=auth.currentUser||ME;
+    if(!user) throw new Error('Utente non autenticato');
+    const token=await user.getIdToken();
+    const headers={'Authorization':'Bearer '+token};
+    const opts={method,headers};
+    if(body!==null && body!==undefined){
+        headers['Content-Type']='application/json';
+        opts.body=JSON.stringify(body);
+    }
+    let res;
+    try{
+        res=await fetch(API_BASE+path,opts);
+    } catch(err){
+        throw new Error('Impossibile contattare il server. Riprova.');
+    }
+    let data=null;
+    try{ data=await res.json(); }catch(_){ data=null; }
+    if(!res.ok){
+        const msg=(data&&data.error)?data.error:'Errore del server ('+res.status+')';
+        throw new Error(msg);
+    }
+    if(!data) throw new Error('Risposta del server non valida');
+    return data;
+}
+
+async function likePost(postId,btn,owner){
+    if(!ME||!btn) return;
+    if(btn.dataset.busy==='1') return;
+    const span=btn.querySelector('span');
+    const icon=btn.querySelector('i');
+    const prevLiked=likedPosts.has(postId);
+    const prevCount=parseInt(span?span.textContent:'')||0;
+    btn.dataset.busy='1';
+    btn.style.pointerEvents='none';
+
+    /* Aggiornamento ottimistico */
+    const nextLiked=!prevLiked;
+    if(nextLiked){
+        likedPosts.add(postId);
+        btn.classList.add('liked');
+        if(icon) icon.className='fa-solid fa-heart';
+        if(span) span.textContent=prevCount+1;
+    } else {
+        likedPosts.delete(postId);
+        btn.classList.remove('liked');
+        if(icon) icon.className='fa-regular fa-heart';
+        if(span) span.textContent=Math.max(0,prevCount-1);
+    }
+
+    try{
+        const data=await apiFetch('/verse/'+encodeURIComponent(postId)+'/like',nextLiked?'POST':'DELETE');
+        /* Allineamento allo stato reale restituito dal server */
+        if(data.liked) likedPosts.add(postId); else likedPosts.delete(postId);
+        btn.classList.toggle('liked',data.liked===true);
+        if(icon) icon.className=data.liked?'fa-solid fa-heart':'fa-regular fa-heart';
+        if(span && typeof data.likesCount==='number') span.textContent=data.likesCount;
+        if(activePostId===postId){
+            const mSpan=document.getElementById('m-likes');
+            const mBtn=document.getElementById('m-btn-like');
+            if(mBtn && mBtn!==btn){
+                mBtn.classList.toggle('liked',data.liked===true);
+                const mIcon=mBtn.querySelector('i');
+                if(mIcon) mIcon.className=data.liked?'fa-solid fa-heart':'fa-regular fa-heart';
+            }
+            if(mSpan && typeof data.likesCount==='number' && mSpan!==span) mSpan.textContent=data.likesCount;
+            if(activePostData) activePostData.likesCount=data.likesCount;
+        }
+    } catch(err){
+        /* Ripristino stato precedente */
+        if(prevLiked) likedPosts.add(postId); else likedPosts.delete(postId);
+        btn.classList.toggle('liked',prevLiked);
+        if(icon) icon.className=prevLiked?'fa-solid fa-heart':'fa-regular fa-heart';
+        if(span) span.textContent=prevCount;
+        toast(err.message||'Impossibile aggiornare il like.','error');
+    } finally {
+        btn.dataset.busy='';
+        btn.style.pointerEvents='';
+    }
+}
+
+function positionDropdown(menu, rect){
+    menu.style.display='block';
+    const mw = menu.offsetWidth || 200;
+    const mh = menu.offsetHeight || 100;
+    let left = rect.right - mw;
+    if (left + mw > window.innerWidth - 8) left = rect.left;
+    if (left < 8) left = 8;
+    if (left + mw > window.innerWidth - 8) left = window.innerWidth - mw - 8;
+    let top = rect.bottom + 8;
+    if (top + mh > window.innerHeight - 8) top = rect.top - mh - 8;
+    if (top < 8) top = 8;
+    menu.style.left = Math.max(8, Math.min(left, window.innerWidth - mw - 8)) + 'px';
+    menu.style.top = Math.max(8, Math.min(top, window.innerHeight - mh - 8)) + 'px';
+    menu.style.right = 'auto';
+}
+function closePostMenu(postId){
+    const m=document.getElementById('menu-'+postId);
+    if(!m) return;
+    m.style.display='none';
+    m.style.position='';
+    m.style.left='';m.style.top='';m.style.right='';m.style.zIndex='';
+    const wrap=document.getElementById('menuwrap-'+postId);
+    if(wrap && wrap.isConnected && m.parentElement!==wrap) wrap.appendChild(m);
+    else if(!wrap) m.remove();
+}
+function handleRepostClick(postId,btn){
+    document.querySelectorAll('[id^="repost-ctx-"]').forEach(m=>m.remove());
+    const rect=btn.getBoundingClientRect();
+    const menu=document.createElement('div');
+    menu.className='dropdown';
+    menu.id='repost-ctx-'+postId;
+    menu.style.position='fixed';
+    menu.style.zIndex='1000';
+    menu.style.width='200px';
+    menu.innerHTML=`
+        <div class="dd-item" onclick="event.stopPropagation();repostPost('${postId}',document.getElementById('rep-${postId}'));closeRepostMenu('${postId}')">
+            <i class="fa-solid fa-retweet"></i>Ricondividi
+        </div>
+        <div class="dd-item" onclick="event.stopPropagation();openQuoteModalFromFeed('${postId}');closeRepostMenu('${postId}')">
+            <i class="fa-solid fa-quote-right"></i>Cita il post
+        </div>`;
+    document.body.appendChild(menu);
+    positionDropdown(menu, rect);
+    const dismissRepost=()=>{menu.remove();document.removeEventListener('click',dismissRepost);document.removeEventListener('keydown',escRepost)};
+    const escRepost=(e)=>{if(e.key==='Escape')dismissRepost()};
+    document.addEventListener('click',dismissRepost,{once:true});
+    document.addEventListener('keydown',escRepost);
+}
+function closeRepostMenu(postId){const m=document.getElementById('repost-ctx-'+postId);if(m)m.remove()}
+
+async function repostPost(postId,btn){
+    if(!ME||!btn) return;
+    if(btn.dataset.busy==='1') return;
+    const span=btn.querySelector('span');
+    const prevReposted=repostedPosts.has(postId);
+    const prevCount=parseInt(span?span.textContent:'')||0;
+    btn.dataset.busy='1';
+    btn.style.pointerEvents='none';
+
+    /* Aggiornamento ottimistico */
+    const nextReposted=!prevReposted;
+    if(nextReposted){
+        repostedPosts.add(postId);
+        btn.classList.add('reposted');
+        if(span) span.textContent=prevCount+1;
+    } else {
+        repostedPosts.delete(postId);
+        btn.classList.remove('reposted');
+        if(span) span.textContent=Math.max(0,prevCount-1);
+    }
+
+    try{
+        const data=await apiFetch('/verse/'+encodeURIComponent(postId)+'/repost',nextReposted?'POST':'DELETE');
+        /* Allineamento allo stato reale restituito dal server */
+        if(data.reposted) repostedPosts.add(postId); else repostedPosts.delete(postId);
+        btn.classList.toggle('reposted',data.reposted===true);
+        if(span && typeof data.repostsCount==='number') span.textContent=data.repostsCount;
+        /* Sincronizza il modal se aperto sullo stesso post */
+        if(activePostId===postId){
+            const mBtn=document.getElementById('m-btn-repost');
+            if(mBtn) mBtn.classList.toggle('reposted',data.reposted===true);
+            const mRep=document.getElementById('m-reposts');
+            if(mRep && typeof data.repostsCount==='number') mRep.textContent=data.repostsCount;
+            if(activePostData) activePostData.repostsCount=data.repostsCount;
+        }
+        if(data.changed===true){
+            toast(data.reposted?'Post condiviso! 🔄':'Condivisione revocata.','success');
+        }
+    }catch(err){
+        /* Ripristino stato precedente */
+        if(prevReposted) repostedPosts.add(postId); else repostedPosts.delete(postId);
+        btn.classList.toggle('reposted',prevReposted);
+        if(span) span.textContent=prevCount;
+        toast(err.message||'Impossibile aggiornare la condivisione.','error');
+    }finally{
+        btn.dataset.busy='';
+        btn.style.pointerEvents='';
+    }
+}
+
+/* QUOTE MODAL */
+let quoteTargetId=null, quoteTargetData=null;
+async function openQuoteModalFromFeed(postId){
+    const snap=await db.collection('verse').doc(postId).get();
+    if(!snap.exists) return;
+    quoteTargetId=postId;
+    quoteTargetData=snap.data();
+    showQuoteModal();
+}
+function openQuoteModal(){
+    if(!activePostId||!activePostData) return;
+    quoteTargetId=activePostId;
+    quoteTargetData=activePostData;
+    closeModal();
+    showQuoteModal();
+}
+function showQuoteModal(){
+    if(!quoteTargetData) return;
+    const preview=document.getElementById('quote-original-preview');
+    const qname=quoteTargetData.authorName||'Utente';
+    const qhandle=quoteTargetData.username||'';
+    const qavatar=quoteTargetData.authorAvatar||'images/default.png';
+    preview.innerHTML=`
+        <div class="quote-header"><img src="${esc(qavatar)}" onerror="this.src='images/default.png'"><strong>${esc(qname)}</strong><span>@${esc(qhandle)}</span></div>
+        <div class="quote-text">${fmt((quoteTargetData.contenuto||'').slice(0,120))}</div>`;
+    document.getElementById('quote-text-input').value='';
+    document.getElementById('quoteModal').classList.add('open');
+}
+function closeQuoteModal(){document.getElementById('quoteModal').classList.remove('open')}
+async function publishQuote(){
+    const text=document.getElementById('quote-text-input').value.trim();
+    const targetId=quoteTargetId;
+    if(!targetId||!ME) return;
+    try{
+        await apiFetch('/verse/'+encodeURIComponent(targetId)+'/quote','POST',{contenuto:text});
+        quoteTargetId=null;
+        quoteTargetData=null;
+        closeQuoteModal();
+        toast('Post citato pubblicato! 💬','success');
+        refreshFeed();
+    }catch(e){toast(e.message||'Errore nella pubblicazione.','error')}
+}
+function openQuoteOriginal(){if(activePostData?.quoteOf) openPost(activePostData.quoteOf)}
+
+/* ═══════════════════════════════════════════════
+   DELETE / REPORT
+═══════════════════════════════════════════════ */
+async function deletePost(postId,event){
+    event?.stopPropagation();
+    if(!ME||!postId) return;
+    if(!confirm('Eliminare questo post definitivamente?')) return;
+    try{
+        await apiFetch('/verse/'+encodeURIComponent(postId),'DELETE');
+        /* Pulizia locale, nessun dato da scrittuire sul post */
+        likedPosts.delete(postId);
+        repostedPosts.delete(postId);
+        myVotes.delete(postId);
+        if(myPinnedPostId===postId){
+            myPinnedPostId=null;
+            db.collection('users').doc(ME.uid).update({pinnedPost:firebase.firestore.FieldValue.delete()}).catch(()=>{});
+        }
+        if(activePostId===postId) closeModal();
+        toast('Post eliminato.','success');
+        loadFeed();
+    }catch(e){ toast(e.message||'Impossibile eliminare il post.','error'); }
+}
+function reportPost(postId){
+    db.collection('reports').add({postId,uid:ME?.uid,ts:firebase.firestore.FieldValue.serverTimestamp()}).catch(()=>{});
+    toast('Post segnalato.','success');
+}
+
+/* ═══════════════════════════════════════════════
+   MENU
+═══════════════════════════════════════════════ */
+let openMenuPostId=null, openMenuCleanup=null;
+function closeOpenMenu(){
+    if(openMenuCleanup){document.removeEventListener('click',openMenuCleanup.dismiss);document.removeEventListener('keydown',openMenuCleanup.esc)}
+    if(openMenuPostId) closePostMenu(openMenuPostId);
+    openMenuPostId=null; openMenuCleanup=null;
+}
+function toggleMenu(postId,btn){
+    const menu=document.getElementById('menu-'+postId);
+    if(!menu) return;
+    const wasOpen=openMenuPostId===postId && menu.style.display!=='none';
+    closeOpenMenu();
+    document.querySelectorAll('[id^="repost-ctx-"]').forEach(m=>m.remove());
+    if(wasOpen) return;
+
+    menu.style.left='auto';
+    menu.style.top='auto';
+    menu.style.right='0';
+    menu.style.position='fixed';
+    menu.style.zIndex='1000';
+    /* La card ha transform (animazione fadeIn) → position:fixed sarebbe relativo alla card
+       e il menu finirebbe sotto gli altri post / la sidebar destra. Lo spostiamo nel body. */
+    document.body.appendChild(menu);
+    menu.style.display='block';
+    positionDropdown(menu, btn.getBoundingClientRect());
+
+    const dismiss=()=>closeOpenMenu();
+    const esc=(e)=>{if(e.key==='Escape')closeOpenMenu()};
+    openMenuPostId=postId;
+    openMenuCleanup={dismiss,esc};
+    setTimeout(()=>{
+        document.addEventListener('click',dismiss,{once:true});
+        document.addEventListener('keydown',esc);
+    },0);
+}
+window.addEventListener('scroll',()=>{if(openMenuPostId) closeOpenMenu()},{passive:true});
+window.addEventListener('resize',()=>{if(openMenuPostId) closeOpenMenu()});
+function copyLink(postId){navigator.clipboard.writeText(`${location.origin}/verse.html?post=${postId}`);toast('Link copiato!','success')}
+function shareNative(postId){const url=`${location.origin}/verse.html?post=${postId}`;if(navigator.share)navigator.share({title:'Post su AuraVerse',url});else{navigator.clipboard.writeText(url);toast('Link copiato!','success')}}
+function shareActive(){if(activePostId)shareNative(activePostId)}
+
+/* ═══════════════════════════════════════════════
+   OPEN POST MODAL
+═══════════════════════════════════════════════ */
+async function openPost(postId){
+    activePostId=postId;
+    const snap=await db.collection('verse').doc(postId).get();
+    if(!snap.exists) return;
+    activePostData={id:snap.id,...snap.data()};
+    const postData=activePostData;
+
+    const u=await fetchUser(postData.proprietario);
+    const name=u?`${u.nome||''} ${u.cognome||''}`.trim():(postData.authorName||'Utente');
+    const handle=u?(u.username||''):(postData.username||'');
+    const pfp=u?(u.profileImage||'images/default.png'):(postData.authorAvatar||'images/default.png');
+    const isV=u?(u.verified===true):postData.authorVerified;
+
+    document.getElementById('m-avatar').src=pfp;
+    document.getElementById('m-name').innerHTML=esc(name)+vBadge(isV);
+    document.getElementById('m-handle').textContent='@'+handle;
+    document.getElementById('m-content').innerHTML=fmt(postData.contenuto||'');
+
+    const gifInModal=document.getElementById('m-gif');
+    if(gifInModal) gifInModal.remove();
+    if(postData.gifUrl){
+        const gifImg=document.createElement('img');
+        gifImg.id='m-gif';
+        gifImg.src=postData.gifUrl;
+        gifImg.className='post-media';
+        document.getElementById('m-content').after(gifImg);
+    }
+
+    const imgInModal=document.getElementById('m-img');
+    if(imgInModal) imgInModal.remove();
+    if(postData.postImage){
+        const postImg=document.createElement('img');
+        postImg.id='m-img';
+        postImg.src=postData.postImage;
+        postImg.className='post-media';
+        postImg.style.cursor='pointer';
+        postImg.setAttribute('oncontextmenu', 'return false;'); postImg.setAttribute('draggable', 'false');
+        postImg.onclick = (e) => { e.stopPropagation(); openImageViewer(postData.postImage, handle); };
+        document.getElementById('m-content').after(postImg);
+    }
+
+    const mqbox=document.getElementById('m-quote-box');
+    if(postData.quoteOf){
+        mqbox.style.display='block';
+        mqbox.innerHTML='<div style="font-size:.75rem;color:var(--text-muted)"><i class="fa-solid fa-spinner fa-spin"></i></div>';
+        db.collection('verse').doc(postData.quoteOf).get().then(s=>{
+            if(!s.exists){mqbox.style.display='none';return}
+            const qd=s.data();
+            mqbox.innerHTML=`<div class="quote-header"><img src="${esc(qd.authorAvatar||'images/default.png')}" onerror="this.src='images/default.png'"><strong>${esc(qd.authorName||'Utente')}</strong><span>@${esc(qd.username||'')}</span></div><div class="quote-text">${fmt((qd.contenuto||'').slice(0,120))}</div>`;
+        }).catch(()=>{mqbox.style.display='none'});
+    } else {mqbox.style.display='none'}
+
+    const mpollbox=document.getElementById('m-poll-box');
+    if(postData.poll){
+        await loadMyVote(postData);
+        mpollbox.style.display='block';
+        mpollbox.innerHTML=buildPollHtml(postId,postData.poll, postData.proprietario);
+    } else {mpollbox.style.display='none'}
+
+    document.getElementById('m-likes').textContent=postData.likesCount||0;
+    document.getElementById('m-comments').textContent=postData.commentsCount||0;
+    document.getElementById('m-reposts').textContent=postData.repostsCount||0;
+    document.getElementById('m-views').textContent=`${postData.views||0} visualizzazioni`;
+    document.getElementById('m-time').textContent=postData.timestamp?fullDate(postData.timestamp.toDate()):'';
+
+    const [ls,rs]=await Promise.all([
+        db.collection('verse').doc(postId).collection('likes').doc(ME.uid).get(),
+        db.collection('verse').doc(postId).collection('reposts').doc(ME.uid).get()
+    ]);
+    const lb=document.getElementById('m-btn-like');
+    lb.className=ls.exists?'post-action liked':'post-action';
+    lb.querySelector('i').className=ls.exists?'fa-solid fa-heart':'fa-regular fa-heart';
+    const rb=document.getElementById('m-btn-repost');
+    rb.className=rs.exists?'post-action reposted':'post-action';
+
+    /* Visualizzazione: la registra il Worker (idempotente) */
+    apiFetch('/verse/'+encodeURIComponent(postId)+'/view','POST').then(v=>{
+        if(!v||typeof v.views!=='number') return;
+        if(activePostId!==postId) return;
+        const viewsEl=document.getElementById('m-views');
+        if(viewsEl) viewsEl.textContent=`${v.views} visualizzazioni`;
+        if(activePostData&&activePostData.id===postId) activePostData.views=v.views;
+    }).catch(()=>{});
+
+    loadComments(postId);
+    document.getElementById('postModal').classList.add('open');
+    document.body.style.overflow='hidden';
+}
+function closeModal(){document.getElementById('postModal').classList.remove('open');document.body.style.overflow='';activePostId=null;activePostData=null}
+document.getElementById('postModal').addEventListener('click',e=>{if(e.target===document.getElementById('postModal'))closeModal()});
+
+/* ═══════════════════════════════════════════════
+   MODAL LIKE/REPOST
+═══════════════════════════════════════════════ */
+async function likeModal(){
+    if(!activePostId||!ME) return;
+    const postId=activePostId;
+    const btn=document.getElementById('m-btn-like');
+    const span=document.getElementById('m-likes');
+    if(!btn||btn.dataset.busy==='1') return;
+    const icon=btn.querySelector('i');
+    const owner=activePostData?activePostData.proprietario:null;
+    const prevLiked=likedPosts.has(postId);
+    const prevCount=parseInt(span?span.textContent:'')||0;
+    btn.dataset.busy='1';
+    btn.style.pointerEvents='none';
+
+    /* Aggiornamento ottimistico */
+    const nextLiked=!prevLiked;
+    if(nextLiked){
+        likedPosts.add(postId);
+        btn.classList.add('liked');
+        if(icon) icon.className='fa-solid fa-heart';
+        if(span) span.textContent=prevCount+1;
+    } else {
+        likedPosts.delete(postId);
+        btn.classList.remove('liked');
+        if(icon) icon.className='fa-regular fa-heart';
+        if(span) span.textContent=Math.max(0,prevCount-1);
+    }
+
+    try{
+        const data=await apiFetch('/verse/'+encodeURIComponent(postId)+'/like',nextLiked?'POST':'DELETE');
+        /* Allineamento allo stato reale restituito dal server */
+        if(data.liked) likedPosts.add(postId); else likedPosts.delete(postId);
+        btn.classList.toggle('liked',data.liked===true);
+        if(icon) icon.className=data.liked?'fa-solid fa-heart':'fa-regular fa-heart';
+        if(span && typeof data.likesCount==='number') span.textContent=data.likesCount;
+        if(activePostData && activePostData.id===postId) activePostData.likesCount=data.likesCount;
+        /* Sincronizza la card del feed */
+        const cardBtn=document.getElementById('like-'+postId);
+        if(cardBtn){
+            cardBtn.classList.toggle('liked',data.liked===true);
+            const cIcon=cardBtn.querySelector('i');
+            if(cIcon) cIcon.className=data.liked?'fa-solid fa-heart':'fa-regular fa-heart';
+            const cSpan=cardBtn.querySelector('span');
+            if(cSpan && typeof data.likesCount==='number') cSpan.textContent=data.likesCount;
+        }
+    } catch(err){
+        /* Ripristino stato precedente */
+        if(prevLiked) likedPosts.add(postId); else likedPosts.delete(postId);
+        btn.classList.toggle('liked',prevLiked);
+        if(icon) icon.className=prevLiked?'fa-solid fa-heart':'fa-regular fa-heart';
+        if(span) span.textContent=prevCount;
+        toast(err.message||'Impossibile aggiornare il like.','error');
+    } finally {
+        btn.dataset.busy='';
+        btn.style.pointerEvents='';
+    }
+}
+
+/* ═══════════════════════════════════════════════
+   COMMENTI CON RISPOSTE ANNIDATE
+═══════════════════════════════════════════════ */
+async function loadComments(postId){
+    const el=document.getElementById('comments-list');
+    el.innerHTML='<div class="feed-loading" style="padding:20px"><div class="spinner"></div></div>';
+    try{
+        const snap=await db.collection('verse').doc(postId).collection('commenti').orderBy('timestamp','asc').limit(50).get();
+        el.innerHTML='';
+        if(snap.empty){el.innerHTML='<div style="text-align:center;padding:20px;color:var(--text-muted);font-size:.82rem">Nessun commento ancora. Sii il primo! 💬</div>';return}
+        for(const doc of snap.docs){
+            const c=doc.data();
+            const v=vBadge(c.authorVerified);
+            const item=document.createElement('div');
+            item.className='comment-item';
+            item.dataset.commentId=doc.id;
+            item.innerHTML=`
+                <img src="${esc(c.authorAvatar||'images/default.png')}" onerror="this.src='images/default.png'" style="cursor:pointer" onclick="window.location.href='profile.html?user=${safeAttr(c.username||'')}'">
+                <div style="flex:1">
+                    <div class="comment-bubble">
+                        <div class="comment-author">${esc(c.authorName||'Utente')}${v}</div>
+                        <div class="comment-handle">@${esc(c.username||'')} · ${c.timestamp?ago(c.timestamp.toDate()):''}</div>
+                        <div class="comment-text">${fmt(c.contenuto||'')}</div>
+                    </div>
+                    <button class="comment-reply-btn" onclick="toggleReplyBox('${doc.id}','${postId}',this)"><i class="fa-solid fa-reply"></i> Rispondi</button>
+                    <div class="comment-replies" id="replies-${doc.id}"></div>
+                </div>`;
+            el.appendChild(item);
+            loadReplies(postId, doc.id);
+        }
+    }catch(e){}
+}
+
+async function loadReplies(postId, commentId){
+    const cont=document.getElementById('replies-'+commentId);
+    if(!cont) return;
+    try{
+        const snap=await db.collection('verse').doc(postId).collection('commenti').doc(commentId).collection('risposte').orderBy('timestamp','asc').limit(10).get();
+        if(snap.empty) return;
+        snap.forEach(doc=>{
+            const r=doc.data();
+            const v=vBadge(r.authorVerified);
+            const div=document.createElement('div');
+            div.className='comment-item';
+            div.style.marginBottom='10px';
+            div.innerHTML=`
+                <img src="${esc(r.authorAvatar||'images/default.png')}" onerror="this.src='images/default.png'" style="width:28px;height:28px;border-radius:50%;object-fit:cover;flex-shrink:0">
+                <div class="comment-bubble" style="border-radius:12px 12px 12px 4px">
+                    <div class="comment-author" style="font-size:.75rem">${esc(r.authorName||'Utente')}${v}</div>
+                    <div class="comment-handle" style="font-size:.65rem">@${esc(r.username||'')} · ${r.timestamp?ago(r.timestamp.toDate()):''}</div>
+                    <div class="comment-text" style="font-size:.82rem">${fmt(r.contenuto||'')}</div>
+                </div>`;
+            cont.appendChild(div);
+        });
+    }catch(e){}
+}
+
+function toggleReplyBox(commentId, postId, btn){
+    const cont=document.getElementById('replies-'+commentId);
+    const existing=cont.querySelector('.reply-input-row');
+    if(existing){existing.remove();return}
+    const avatar=myData.profileImage||'images/default.png';
+    const row=document.createElement('div');
+    row.className='reply-input-row';
+    row.innerHTML=`
+        <img src="${esc(avatar)}" onerror="this.src='images/default.png'">
+        <textarea class="reply-ta" placeholder="Scrivi una risposta..."></textarea>
+        <button class="btn-reply-send">Invia</button>`;
+    row.querySelector('.btn-reply-send').onclick=()=>postReply(commentId,postId,row);
+    cont.appendChild(row);
+    row.querySelector('.reply-ta').focus();
+}
+
+async function postReply(commentId, postId, rowEl){
+    const ta=rowEl.querySelector('.reply-ta');
+    const text=ta.value.trim();
+    if(!text||!ME) return;
+    try{
+        await apiFetch('/verse/'+encodeURIComponent(postId)+'/comments/'+encodeURIComponent(commentId)+'/replies','POST',{contenuto:text});
+        rowEl.remove();
+        loadReplies(postId,commentId);
+        toast('Risposta inviata!','success');
+    }catch(e){toast(e.message||'Errore nell\'invio della risposta.','error')}
+}
+
+async function postComment(){
+    const postId=activePostId;
+    const input=document.getElementById('m-comment-input');
+    const text=input.value.trim();
+    if(!text||!ME||!postId) return;
+    try{
+        const data=await apiFetch('/verse/'+encodeURIComponent(postId)+'/comments','POST',{contenuto:text});
+        input.value='';
+        document.getElementById('m-comments').textContent=(typeof data.commentsCount==='number')?data.commentsCount:data.commentsCount||0;
+        if(activePostData && activePostData.id===postId && typeof data.commentsCount==='number') activePostData.commentsCount=data.commentsCount;
+        loadComments(postId);
+        toast('Commento pubblicato!','success');
+    }catch(e){toast(e.message||'Errore nell\'invio del commento.','error')}
+}
+
+/* ═══════════════════════════════════════════════
+   TRENDING
+═══════════════════════════════════════════════ */
+async function loadTrending(){
+    const el=document.getElementById('trending-list');
+    try{
+        const snap=await db.collection('verse').orderBy('timestamp','desc').limit(80).get();
+        const tags={};
+        snap.forEach(doc=>{
+            const txt=doc.data().contenuto||'';
+            (txt.match(/#\w+/g)||[]).forEach(t=>{const k=t.toLowerCase();tags[k]=(tags[k]||0)+1});
+        });
+        const sorted=Object.entries(tags).sort((a,b)=>b[1]-a[1]).slice(0,6);
+        if(!sorted.length){el.innerHTML='<div style="font-size:.82rem;color:var(--text-muted);text-align:center;padding:12px">Ancora nessun hashtag.</div>';return}
+        el.innerHTML=sorted.map(([tag,count],i)=>`<div class="trend-item" onclick="searchTag('${esc(tag)}')"><div class="trend-cat">Trending · #${i+1}</div><div class="trend-tag">${esc(tag)}</div><div class="trend-count">${count} post</div></div>`).join('');
+    }catch(e){el.innerHTML=''}
+}
+
+/* ═══════════════════════════════════════════════
+   SUGGESTED
+═══════════════════════════════════════════════ */
+async function loadSuggested(){
+    const el=document.getElementById('suggested-list');
+    try{
+        const snap=await db.collection('users').limit(30).get();
+        let users=[];
+        snap.forEach(doc=>{
+            const d=doc.data();
+            if(doc.id!==ME?.uid&&d.username&&!followingUIDs.has(doc.id)&&!blockedUIDs.has(doc.id)){
+                users.push({id:doc.id,...d});
+            }
+        });
+        users.sort(()=>0.5-Math.random());
+        users=users.slice(0,5);
+        el.innerHTML='';
+        for(const d of users){
+            const name=`${d.nome||''} ${d.cognome||''}`.trim()||'Utente Aura';
+            const uname=d.username||'';
+            const avatar=d.profileImage||'images/default.png';
+            const isV=d.verified===true;
+            const item=document.createElement('div');
+            item.className='follow-item';
+            item.innerHTML=`
+                <img src="${esc(avatar)}" onerror="this.src='images/default.png'" style="cursor:pointer" onclick="window.location.href='profile.html?user=${safeAttr(uname)}'">
+                <div class="follow-info" style="cursor:pointer" onclick="window.location.href='profile.html?user=${safeAttr(uname)}'">
+                    <div class="follow-name">${esc(name)}${vBadge(isV)}</div>
+                    <div class="follow-handle">${uname?'@'+esc(uname):''}</div>
+                </div>
+                <button class="btn-follow" onclick="followUser('${d.id}',this)">Segui</button>`;
+            el.appendChild(item);
+        }
+        if(!el.children.length) el.innerHTML='<div style="font-size:.82rem;color:var(--text-muted);text-align:center;padding:12px">Nessun utente suggerito.</div>';
+    }catch(e){}
+}
+
+/* ═══════════════════════════════════════════════
+   SEARCH AVANZATA (dropdown sidebar destra)
+═══════════════════════════════════════════════ */
+async function handleSearch(val){
+    const el=document.getElementById('search-results');
+    val=val.trim();
+    if(!val){el.classList.remove('open');el.innerHTML='';return}
+    clearTimeout(searchTimer);
+    el.innerHTML='<div style="padding:16px;text-align:center"><div class="spinner" style="margin:auto"></div></div>';
+    el.classList.add('open');
+    searchTimer=setTimeout(async()=>{
+        try{
+            const isTag=val.startsWith('#');
+            const isMention=val.startsWith('@');
+            const term=(isMention?val.slice(1):val).toLowerCase();
+            let html='';
+
+            if(!isTag){
+                const uSnap=await db.collection('nicknames')
+                    .orderBy(firebase.firestore.FieldPath.documentId())
+                    .startAt(term)
+                    .endAt(term+'\uf8ff')
+                    .limit(5).get();
+                if(!uSnap.empty){
+                    html+=`<div class="sri-section">Persone</div>`;
+                    for(const doc of uSnap.docs){
+                        const uid=doc.data().uid;
+                        const u=await fetchUser(uid);
+                        if(!u||blockedUIDs.has(uid)) continue;
+                        const name=`${u.nome||''} ${u.cognome||''}`.trim()||'Utente Aura';
+                        const avatar=u.profileImage||'images/default.png';
+                        const isV=u.verified===true;
+                        html+=`<div class="sri-item" onclick="window.location.href='profile.html?user=${safeAttr(doc.id)}'">
+                            <img src="${esc(avatar)}" onerror="this.src='images/default.png'">
+                            <div><div class="sri-name">${esc(name)}${vBadge(isV)}</div><div class="sri-sub">@${esc(doc.id)}</div></div>
+                        </div>`;
+                    }
+                }
+            }
+
+            const allSnap=await db.collection('verse').orderBy('timestamp','desc').limit(100).get();
+            const matched=[];
+            allSnap.forEach(doc=>{
+                const d=doc.data();
+                if(blockedUIDs.has(d.proprietario)) return;
+                const content=(d.contenuto||'').toLowerCase();
+                if(isTag){if(content.includes(val.toLowerCase())) matched.push({id:doc.id,...d})}
+                else{if(content.includes(term)||((d.username||'').toLowerCase().includes(term))) matched.push({id:doc.id,...d})}
+            });
+            if(matched.length){
+                html+=`<div class="sri-section">${isTag?'Post con '+esc(val):'Post corrispondenti'} (${matched.length})</div>`;
+                matched.slice(0,8).forEach(d=>{
+                    const preview=(d.contenuto||'').slice(0,70)+((d.contenuto||'').length>70?'...':'');
+                    html+=`<div class="sri-item" onclick="openPost('${d.id}')">
+                        <img src="${esc(d.authorAvatar||'images/default.png')}" onerror="this.src='images/default.png'">
+                        <div><div class="sri-name">@${esc(d.username||'')}</div><div class="sri-sub">${esc(preview)}</div></div>
+                    </div>`;
+                });
+            }
+
+            const termArg=esc(JSON.stringify(val));
+            html+=`<div class="sri-item" style="justify-content:center;font-weight:700;color:var(--primary)" onclick="event.stopPropagation();openSearchTab(${termArg})">
+                <i class="fa-solid fa-magnifying-glass"></i> Vedi tutti i risultati
+            </div>`;
+            if(!html) html=`<div style="padding:20px;text-align:center;color:var(--text-muted);font-size:.82rem">Nessun risultato per "<strong>${esc(val)}</strong>"</div>`;
+            el.innerHTML=html;
+        }catch(e){el.innerHTML='<div style="padding:16px;color:var(--text-muted);font-size:.82rem">Errore nella ricerca.</div>'}
+    },400);
+}
+document.addEventListener('click',e=>{
+    const sr=document.getElementById('search-results');
+    if(sr&&!document.getElementById('search-input').contains(e.target)&&!sr.contains(e.target)){sr.classList.remove('open');sr.innerHTML=''}
+});
+function searchTag(tag){openSearchTab(tag)}
+function closeSearchDropdown(){const sr=document.getElementById('search-results');if(sr){sr.classList.remove('open');sr.innerHTML=''}}
+function goUser(mention){window.location.href='profile.html?user='+mention.replace('@','')}
+
+/* ═══════════════════════════════════════════════
+   SEZIONE RICERCA (pagina dedicata nel feed)
+═══════════════════════════════════════════════ */
+function activateNav(id){
+    document.querySelectorAll('.nav-link').forEach(b=>b.classList.remove('active'));
+    const b=document.getElementById(id);
+    if(b) b.classList.add('active');
+}
+function openSearchTab(term){
+    activateNav('nav-explore');
+    closeSearchDropdown();
+    switchFeed('explore');
+    const input=document.getElementById('search-page-input');
+    if(term!==undefined){
+        input.value=term;
+        document.getElementById('search-input').value=term;
+        handleSearchPage(term,true);
+        if(window.innerWidth>768) setTimeout(()=>input.focus(),150);
+    } else {
+        if(window.innerWidth>768) setTimeout(()=>input.focus(),150);
+    }
+}
+function openSearchPage(){
+    if(searchPageLoaded) return; /* non perdere i risultati tornando sulla sezione */
+    searchPageLoaded=true;
+    closeSearchDropdown();
+    renderSearchChips();
+    loadRecentSearches();
+    renderSearchIdle();
+    if(window.innerWidth>768) setTimeout(()=>document.getElementById('search-page-input').focus(),120);
+}
+function clearSearchPage(){
+    const input=document.getElementById('search-page-input');
+    input.value='';
+    document.getElementById('search-input').value='';
+    searchPageTerm='';
+    clearTimeout(searchPageTimer);
+    searchPageSeq++;
+    renderSearchIdle();
+    input.focus();
+}
+function setSearchFilter(filter){
+    searchFilter=filter;
+    ['all','people','posts','tags'].forEach(f=>{
+        const el=document.getElementById('spt-'+f);
+        if(el) el.classList.toggle('active',f===filter);
+    });
+    if(searchPageTerm) handleSearchPage(searchPageTerm,true);
+    else renderSearchIdle();
+}
+
+/* ─── Ricerche recenti ─── */
+function loadRecentSearches(){
+    try{ searchRecent=JSON.parse(localStorage.getItem('aura_search_recent')||'[]')||[]; }
+    catch(e){ searchRecent=[]; }
+    renderRecentWidget();
+}
+function saveRecentSearch(term){
+    term=(term||'').trim();
+    if(!term) return;
+    searchRecent=[term,...searchRecent.filter(t=>t.toLowerCase()!==term.toLowerCase())].slice(0,8);
+    try{ localStorage.setItem('aura_search_recent',JSON.stringify(searchRecent)); }catch(e){}
+    renderRecentWidget();
+}
+function renderRecentWidget(){
+    const w=document.getElementById('search-recent-widget');
+    const l=document.getElementById('search-recent-list');
+    if(!w||!l) return;
+    if(!searchRecent.length){w.style.display='none';l.innerHTML='';return}
+    w.style.display='block';
+    l.innerHTML=searchRecent.map((t,i)=>`<div class="trend-item" onclick="openSearchTab(searchRecent[${i}])"><div class="trend-tag">${esc(t)}</div></div>`).join('');
+}
+function trackSearchClick(){
+    if(searchPageTerm) saveRecentSearch(searchPageTerm);
+}
+
+/* ─── Chip suggerimenti ─── */
+function renderSearchChips(){
+    const el=document.getElementById('search-chips');
+    if(!el) return;
+    const chips=['#auraverse','#musica','#arte','@'];
+    el.innerHTML=chips.map(c=>`<button class="search-chip" onclick="openSearchTab('${esc(c)}')">${esc(c)}</button>`).join('');
+}
+
+/* ─── Input & debounce ─── */
+function handleSearchPage(val, immediate){
+    const term=(val||'').trim();
+    searchPageTerm=term;
+    clearTimeout(searchPageTimer);
+    if(!term){ searchPageSeq++; renderSearchIdle(); return; }
+    document.getElementById('search-page-results').innerHTML='<div class="search-loading"><div class="spinner"></div></div>';
+    if(immediate) saveRecentSearch(term);
+    searchPageTimer=setTimeout(()=>runSearchPage(term), immediate?0:350);
+}
+
+async function getTopTags(limitPosts,limitTags){
+    try{
+        const snap=await db.collection('verse').orderBy('timestamp','desc').limit(limitPosts).get();
+        const tags={};
+        snap.forEach(doc=>{
+            const d=doc.data();
+            if(blockedUIDs.has(d.proprietario)) return;
+            ((d.contenuto||'').match(/#\w+/g)||[]).forEach(t=>{const k=t.toLowerCase();tags[k]=(tags[k]||0)+1});
+        });
+        return Object.entries(tags).sort((a,b)=>b[1]-a[1]).slice(0,limitTags);
+    }catch(e){ return []; }
+}
+
+async function searchPeople(term){
+    const out=new Map();
+    try{
+        const snap=await db.collection('nicknames')
+            .orderBy(firebase.firestore.FieldPath.documentId())
+            .startAt(term).endAt(term+'\uf8ff').limit(10).get();
+        for(const doc of snap.docs){
+            const uid=doc.data().uid;
+            if(!uid||blockedUIDs.has(uid)) continue;
+            const u=await fetchUser(uid);
+            if(u) out.set(uid,{uid,username:doc.id,user:u});
+        }
+    }catch(e){}
+    try{
+        const us=await db.collection('users').limit(100).get();
+        us.forEach(doc=>{
+            if(out.size>=12) return;
+            if(blockedUIDs.has(doc.id)) return;
+            const d=doc.data();
+            const full=`${d.nome||''} ${d.cognome||''}`.toLowerCase();
+            const un=(d.username||'').toLowerCase();
+            if(full.includes(term)||un.includes(term)) out.set(doc.id,{uid:doc.id,username:d.username||'',user:d});
+        });
+    }catch(e){}
+    return [...out.values()].slice(0,12);
+}
+
+async function runSearchPage(term){
+    const seq=++searchPageSeq;
+    const body=document.getElementById('search-page-results');
+    const isTag=term.startsWith('#');
+    const raw=(term.startsWith('#')||term.startsWith('@')?term.slice(1):term).toLowerCase();
+    const filter=searchFilter;
+    if(!raw){ body.innerHTML='<div class="sri-empty">Scrivi qualcosa da cercare.</div>'; return; }
+
+    let people=[], posts=[], tags=[];
+    try{
+        if(!isTag && (filter==='all'||filter==='people')){
+            people=await searchPeople(raw);
+            if(seq!==searchPageSeq) return;
+        }
+        if(filter!=='people'){
+            const snap=await db.collection('verse').orderBy('timestamp','desc').limit(120).get();
+            if(seq!==searchPageSeq) return;
+            const tagCounts={};
+            snap.forEach(doc=>{
+                const d=doc.data();
+                if(blockedUIDs.has(d.proprietario)) return;
+                const content=d.contenuto||'';
+                const postTags=content.match(/#\w+/g)||[];
+                postTags.forEach(t=>{const k=t.toLowerCase();tagCounts[k]=(tagCounts[k]||0)+1});
+                const low=content.toLowerCase();
+                let match=false;
+                if(isTag) match=postTags.some(t=>t.toLowerCase()===term.toLowerCase());
+                else match=low.includes(raw)||(d.username||'').toLowerCase().includes(raw)||(d.authorName||'').toLowerCase().includes(raw);
+                if(match) posts.push({id:doc.id,...d});
+            });
+            tags=Object.entries(tagCounts)
+                .filter(([t])=>t.includes(isTag?term.toLowerCase():('#'+raw)))
+                .sort((a,b)=>b[1]-a[1]).slice(0,10);
+        }
+    }catch(e){
+        if(seq!==searchPageSeq) return;
+        body.innerHTML='<div class="sri-empty">Errore nella ricerca. Riprova.</div>';
+        return;
+    }
+    if(seq!==searchPageSeq) return;
+    renderSearchResults({people,posts,tags,term,filter});
+}
+
+function renderPersonRow(p){
+    const u=p.user||{};
+    const name=`${u.nome||''} ${u.cognome||''}`.trim()||'Utente Aura';
+    const avatar=u.profileImage||'images/default.png';
+    const isFollowing=followingUIDs.has(p.uid);
+    const isMe=ME&&p.uid===ME.uid;
+    return `<div class="search-user-row" onclick="trackSearchClick();window.location.href='profile.html?user=${safeAttr(p.username||'')}'">
+        <img src="${esc(avatar)}" onerror="this.src='images/default.png'">
+        <div class="search-user-info">
+            <div class="search-user-name">${esc(name)}${vBadge(u.verified===true)}</div>
+            <div class="search-user-bio">@${esc(p.username||'')}</div>
+        </div>
+        ${isMe?'':`<button class="btn-follow${isFollowing?' following':''}" onclick="event.stopPropagation();followUser('${p.uid}',this)">${isFollowing?'Seguito ✓':'Segui'}</button>`}
+    </div>`;
+}
+
+function renderPostRow(d){
+    const preview=(d.contenuto||'').slice(0,180);
+    return `<div class="search-post-row" onclick="trackSearchClick();openPost('${d.id}')">
+        <img class="avatar" src="${esc(d.authorAvatar||'images/default.png')}" onerror="this.src='images/default.png'">
+        <div class="search-user-info">
+            <div class="search-post-handle">${esc(d.authorName||'Utente')} <span style="font-weight:500">@${esc(d.username||'')}${d.timestamp?' · '+ago(d.timestamp.toDate()):''}</span></div>
+            <div class="search-post-content">${fmt(preview)}</div>
+            ${d.postImage?'<div style="font-size:.7rem;color:var(--text-muted);margin-top:4px"><i class="fa-regular fa-image"></i> Immagine</div>':''}
+        </div>
+    </div>`;
+}
+
+function renderSearchResults({people,posts,tags,term,filter}){
+    const body=document.getElementById('search-page-results');
+    const showPeople=filter==='all'||filter==='people';
+    const showTags=filter==='all'||filter==='tags';
+    const showPosts=filter==='all'||filter==='posts';
+    let html='';
+    if(showPeople&&people.length){
+        html+=`<div class="search-section-title">Persone</div>`+people.map(renderPersonRow).join('');
+    }
+    if(showTags&&tags.length){
+        html+=`<div class="search-section-title">Hashtag</div>`+tags.map(([t,c])=>`<div class="search-user-row" onclick="openSearchTab('${esc(t)}')">
+            <div style="width:44px;height:44px;border-radius:50%;background:var(--primary-container);display:flex;align-items:center;justify-content:center;color:var(--primary);flex-shrink:0"><i class="fa-solid fa-hashtag"></i></div>
+            <div class="search-user-info"><div class="search-user-name">${esc(t)}<span>${c} post</span></div><div class="search-user-bio">Vedi i post con questo hashtag</div></div>
+        </div>`).join('');
+    }
+    if(showPosts&&posts.length){
+        html+=`<div class="search-section-title">Post</div>`+posts.slice(0,30).map(renderPostRow).join('');
+    }
+    if(!html) html=`<div class="sri-empty">Nessun risultato per "<strong>${esc(term)}</strong>".</div>`;
+    body.innerHTML=html;
+}
+
+async function renderSearchIdle(){
+    const body=document.getElementById('search-page-results');
+    if(!body) return;
+    let html='';
+    if(searchRecent.length){
+        html+=`<div class="search-section-title">Ricerche recenti</div>`+searchRecent.map((t,i)=>`<div class="search-user-row" onclick="openSearchTab(searchRecent[${i}])">
+            <div style="width:44px;height:44px;border-radius:50%;background:var(--surface-2);display:flex;align-items:center;justify-content:center;color:var(--text-muted);flex-shrink:0"><i class="fa-solid fa-clock-rotate-left"></i></div>
+            <div class="search-user-info"><div class="search-user-name">${esc(t)}</div></div>
+        </div>`).join('');
+    }
+    html+=`<div class="search-section-title">Trend del momento</div>`;
+    body.innerHTML=html+'<div class="search-loading"><div class="spinner"></div></div>';
+    const tags=await getTopTags(60,8);
+    if(!body.isConnected) return;
+    let tagsHtml='';
+    if(!tags.length) tagsHtml='<div class="sri-empty">Ancora nessun hashtag.</div>';
+    else tagsHtml=tags.map(([t,c])=>`<div class="search-user-row" onclick="openSearchTab('${esc(t)}')">
+        <div style="width:44px;height:44px;border-radius:50%;background:var(--primary-container);display:flex;align-items:center;justify-content:center;color:var(--primary);flex-shrink:0"><i class="fa-solid fa-hashtag"></i></div>
+        <div class="search-user-info"><div class="search-user-name">${esc(t)}<span>${c} post</span></div></div>
+    </div>`).join('');
+    body.innerHTML=html+tagsHtml;
+}
+
+/* ═══════════════════════════════════════════════
+   NOTIFICHE
+   - allNotifications: ultimo snapshot (per filtro e badge)
+   - readIds: id letti, persistiti in localStorage per utente
+   - il badge sulla nav mostra il numero di non lette
+═══════════════════════════════════════════════ */
+const NOTIF_MSG={
+    like:'ha messo like al tuo post',
+    repost:'ha ricondiviso il tuo post',
+    quote:'ha citato il tuo post',
+    follow:'ha iniziato a seguirti',
+    comment:'ha commentato il tuo post',
+    reply:'ha risposto al tuo commento',
+    mention:'ti ha menzionato in un post',
+    poll:'ha votato nel tuo sondaggio'
+};
+const NOTIF_ICON={
+    like:{icon:'fa-solid fa-heart',bg:'rgba(229,72,77,.12)',color:'var(--danger)'},
+    repost:{icon:'fa-solid fa-retweet',bg:'rgba(47,179,68,.12)',color:'var(--success)'},
+    quote:{icon:'fa-solid fa-quote-right',bg:'rgba(47,179,68,.12)',color:'var(--success)'},
+    follow:{icon:'fa-solid fa-user-plus',bg:'var(--primary-container)',color:'var(--primary)'},
+    comment:{icon:'fa-solid fa-comment',bg:'var(--primary-container)',color:'var(--primary)'},
+    reply:{icon:'fa-solid fa-reply',bg:'var(--primary-container)',color:'var(--primary)'},
+    mention:{icon:'fa-solid fa-at',bg:'var(--primary-container)',color:'var(--primary)'},
+    poll:{icon:'fa-solid fa-chart-bar',bg:'var(--primary-container)',color:'var(--primary)'}
+};
+let allNotifications=[], readIds=new Set(), notifFilter='all', notifUnsub=null;
+
+function notifReadKey(){return 'aura_notif_read_'+(ME?ME.uid:'anon')}
+function loadNotifRead(){
+    try{ readIds=new Set(JSON.parse(localStorage.getItem(notifReadKey())||'[]')); }
+    catch(e){ readIds=new Set(); }
+}
+function saveNotifRead(){
+    try{ localStorage.setItem(notifReadKey(),JSON.stringify([...readIds].slice(-500))); }catch(e){}
+}
+function isNotifUnread(n){ return !readIds.has(n.id); }
+
+function notifSortTs(n){
+    try{ return n.ts&&n.ts.toDate?n.ts.toDate().getTime():0; }catch(e){ return 0; }
+}
+
+function updateNotifBadge(){
+    const badge=document.getElementById('notif-badge');
+    if(!badge) return;
+    const unread=allNotifications.filter(isNotifUnread).length;
+    badge.textContent=unread>99?'99+':String(unread);
+    badge.style.display=unread>0?'inline-flex':'none';
+    const mb=document.getElementById('notif-mark-btn');
+    if(mb) mb.disabled=unread===0;
+    const sub=document.getElementById('notif-page-sub');
+    if(sub) sub.textContent=allNotifications.length?(unread?`${unread} non ${unread===1?'letta':'lette'} • ${allNotifications.length} totali`:`Tutto letto • ${allNotifications.length} notifiche`):'';
+}
+
+async function fetchNotifUser(uid){
+    if(!uid) return null;
+    try{
+        const s=await db.collection('users').doc(uid).get();
+        return s.exists?s.data():null;
+    }catch(e){ return null; }
+}
+
+function normalizeNotification(doc){
+    const n=doc.data()||{};
+    const tsRaw=n.ts||n.createdAt||n.timestamp||null;
+    const toTs=v=>{ try{ return v&&v.toDate?v.toDate():null; }catch(e){ return null; } };
+    return {
+        id:doc.id,
+        /* supporta lo schema in-app (to/from/ts) e quello con destinatarioUid/mittenteUid */
+        type:n.type||'unknown',
+        post:n.post||n.postId||null,
+        fromUID:n.from||n.fromUid||n.mittenteUid||n.uid||null,
+        fromName:n.fromName||n.mittenteNome||'',
+        fromAvatar:n.fromAvatar||n.mittenteAvatar||'',
+        fromHandle:n.fromUsername||n.mittenteUsername||'',
+        tsTs:toTs(tsRaw),
+        raw:n
+    };
+}
+
+function renderNotifItem(n){
+    const div=document.createElement('div');
+    const unread=isNotifUnread(n);
+    div.className='notif-item'+(n.post?' clickable':'')+(unread?' unread':'');
+    div.dataset.id=n.id;
+    const m=NOTIF_ICON[n.type]||{icon:'fa-solid fa-bell',bg:'var(--surface-2)',color:'var(--text-muted)'};
+    const txt=NOTIF_MSG[n.type]||'ha interagito con te';
+    const time=n.tsTs?ago(n.tsTs):'adesso';
+    div.innerHTML=`
+        <div style="position:relative;flex-shrink:0">
+            <img src="${esc(n.fromAvatar||'images/default.png')}" onerror="this.src='images/default.png'" alt="">
+            <span style="position:absolute;bottom:-3px;right:-3px;width:20px;height:20px;border-radius:50%;background:${m.bg};display:flex;align-items:center;justify-content:center;border:2px solid var(--surface)">
+                <i class="${m.icon}" style="font-size:9px;color:${m.color}"></i>
+            </span>
+        </div>
+        <div class="notif-body">
+            <strong>${esc(n.fromName||'Utente')}</strong> ${esc(txt)}
+            <div class="notif-time">${time}</div>
+        </div>
+        ${unread?'<span class="notif-unread" title="Non letta"></span>':''}`;
+    div.onclick=()=>{
+        if(!readIds.has(n.id)){ readIds.add(n.id); saveNotifRead(); renderNotifications(); }
+        if(n.post) openPost(n.post);
+        else if(n.fromHandle) window.location.href='profile.html?user='+encodeURIComponent(n.fromHandle);
+    };
+    return div;
+}
+
+function renderNotifications(){
+    const cont=document.getElementById('notifications-container');
+    if(!cont) return;
+    updateNotifBadge();
+    let list=allNotifications.slice().sort((a,b)=>notifSortTs(b)-notifSortTs(a));
+    if(notifFilter==='unread') list=list.filter(isNotifUnread);
+    if(notifFilter==='mentions') list=list.filter(n=>n.type==='mention'||n.type==='reply'||n.type==='comment');
+    cont.innerHTML='';
+    if(!list.length){
+        const msg=notifFilter==='unread'?'Nessuna notifica non letta. 🎉':notifFilter==='mentions'?'Nessuna menzione per ora.':'Ancora nessuna notifica.';
+        const empty=document.createElement('div');
+        empty.className='empty-state';
+        empty.innerHTML=`<span class="empty-icon"><i class="fa-solid fa-bell-slash"></i></span><h3>${msg}</h3><p>Quando qualcuno interagisce con i tuoi post lo vedrai qui.</p>`;
+        cont.appendChild(empty);
+        return;
+    }
+    let lastDay='';
+    list.forEach(n=>{
+        const d=n.tsTs;
+        const day=d?d.toLocaleDateString('it-IT',{day:'numeric',month:'long'}):'Oggi';
+        if(day!==lastDay){
+            lastDay=day;
+            const h=document.createElement('div');
+            h.className='search-section-title';
+            h.style.borderBottom='1px solid var(--outline)';
+            h.textContent=day;
+            cont.appendChild(h);
+        }
+        cont.appendChild(renderNotifItem(n));
+    });
+}
+
+function setNotifFilter(f){
+    notifFilter=f;
+    ['all','unread','mentions'].forEach(k=>{
+        const el=document.getElementById('ntab-'+k);
+        if(el) el.classList.toggle('active',k===f);
+    });
+    renderNotifications();
+}
+
+function markAllNotificationsRead(){
+    allNotifications.forEach(n=>readIds.add(n.id));
+    saveNotifRead();
+    renderNotifications();
+    toast('Notifiche segnate come lette.','success');
+}
+
+function setupNotifications(){
+    loadNotifRead();
+    if(notifUnsub){ try{ notifUnsub(); }catch(e){} notifUnsub=null; }
+    const cont=document.getElementById('notifications-container');
+    if(cont) cont.innerHTML='<div class="feed-loading" style="padding:40px 20px"><div class="spinner"></div><span>Caricamento...</span></div>';
+    let first=true;
+
+    const onError=err=>{
+        console.error('Notifiche:',err);
+        if(!cont) return;
+        cont.innerHTML='<div class="notif-err"><i class="fa-solid fa-triangle-exclamation"></i><br>Impossibile caricare le notifiche.<br><small>Verifica di essere connesso e riprova.</small></div>';
+        updateNotifBadge();
+    };
+
+    /* Le regole Firestore consentono leggere una notifica solo al mittente o al
+       destinatario (mittenteUid / destinatarioUid). Con la sola query su 'to'
+       l'intera LIST fallisce: proviamo in cascata gli schemi supportati. */
+    const ATTEMPTS=[
+        {field:'to', key:'ts'},
+        {field:'destinatarioUid', key:'ts'},
+        {field:'destinatarioUid', key:'ts', noSort:true},
+        {field:'to', key:'ts', noSort:true}
+    ];
+
+    const tryAttempt=(i)=>{
+        if(i>=ATTEMPTS.length){ onError({code:'failed-precondition'}); return; }
+        const a=ATTEMPTS[i];
+        let q=db.collection('notifications').where(a.field,'==',ME.uid);
+        if(!a.noSort) q=q.orderBy(a.key,'desc');
+        q=q.limit(30);
+        let unsub;
+        try{
+            unsub=q.onSnapshot(async snap=>{
+                if(unsub){
+                    if(notifUnsub===unsub) notifUnsub=unsub;
+                }
+                const raw=[];
+                snap.forEach(doc=>raw.push(normalizeNotification(doc)));
+
+                /* Arricchimento profilo mittente, solo se i campi denormalizzati mancano */
+                await Promise.all(raw.map(async n=>{
+                    if(n.fromName && n.fromAvatar && n.fromHandle) return;
+                    const u=await fetchUser(n.fromUID);
+                    if(!u) return;
+                    n.fromName=n.fromName||`${u.nome||''} ${u.cognome||''}`.trim()||'Utente';
+                    n.fromAvatar=n.fromAvatar||u.profileImage||'';
+                    n.fromHandle=n.fromHandle||u.username||'';
+                }));
+                allNotifications=raw;
+                renderNotifications();
+
+                if(!first){
+                    /* Toast per notifiche nuove, ma solo una volta per evento */
+                    const added=snap.docChanges?snap.docChanges().filter(c=>c.type==='added'&&!c.doc.metadata.hasPendingWrites):[];
+                    if(added.length && currentTab!=='notifications'){
+                        if(added.length===1) toast('Nuova notifica! 🔔','info');
+                        else toast(`${added.length} nuove notifiche! 🔔`,'info');
+                    }
+                }
+                first=false;
+            },err=>{
+                try{ unsub&&unsub(); }catch(e){}
+                notifUnsub=null;
+                console.warn('Notifiche: schema',a.field+(a.noSort?' (senza sort)':''),'non disponibile —',err&&err.code||err);
+                allNotifications=[];
+                renderNotifications();
+                tryAttempt(i+1);
+            });
+            notifUnsub=unsub||null;
+            if(!unsub) tryAttempt(i+1);
+        }catch(e){
+            console.warn('Notifiche: query rifiutata',e&&e.message||e);
+            tryAttempt(i+1);
+        }
+    };
+    tryAttempt(0);
+}
+function teardownNotifications(){
+    if(notifUnsub){ try{ notifUnsub(); }catch(e){} notifUnsub=null; }
+}
+
+/* ═══════════════════════════════════════════════
+   TABS
+═══════════════════════════════════════════════ */
+function switchFeed(tab){
+    currentTab=tab;
+    const isSearch=tab==='explore';
+    const isNotif=tab==='notifications';
+    document.getElementById('feed-container').style.display=(isNotif||isSearch)?'none':'block';
+    document.getElementById('notifications-page').style.display=isNotif?'block':'none';
+    document.getElementById('search-page').style.display=isSearch?'block':'none';
+    document.getElementById('compose-box').style.display=(tab==='notifications'||isSearch)?'none':'flex';
+    document.getElementById('pensieri-bar').style.display=(tab==='notifications'||isSearch)?'none':'flex';
+    document.getElementById('new-posts-banner').style.display='none';
+    document.querySelectorAll('.feed-tab').forEach(t=>t.classList.remove('active'));
+    if(document.getElementById('tab-'+tab)) document.getElementById('tab-'+tab).classList.add('active');
+    if(isSearch){openSearchPage();return}
+    if(isNotif){ renderNotifications(); return; }
+    lastDoc=null;loadFeed();
+    if(tab==='forYou') setupFeedListener();
+}
+
+function setAlgo(algo){
+    if(activeAlgo === algo) return;
+    activeAlgo = algo;
+    localStorage.setItem('aura_feed_algo', algo);
+    document.querySelectorAll('.algo-option').forEach(b => b.classList.remove('active'));
+    document.getElementById('opt-' + algo).classList.add('active');
+    closePreferencesModal();
+    closeAltroModal();
+    toast(`Algoritmo impostato: ${algo==='dynamic'?'Dinamico':'Cronologico'}`, 'success');
+    refreshFeed();
+}
+
+function navClick(btn,tab){
+    document.querySelectorAll('.nav-link').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    closeOpenMenu();
+    switchFeed(tab);
+}
+
+/* ═══════════════════════════════════════════════
+   USERNAME
+═══════════════════════════════════════════════ */
+function checkUN(val){
+    val=val.toLowerCase().replace(/[^a-z0-9_]/g,'');
+    document.getElementById('un-input').value=val;
+    const st=document.getElementById('un-status');
+    const btn=document.getElementById('btn-claim');
+    const inp=document.getElementById('un-input');
+    unValid=false;btn.disabled=true;inp.className='un-input';
+    if(val.length<3){st.textContent=val.length?'Minimo 3 caratteri':'';st.className='un-status error';return}
+    st.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i> Controllo...';
+    st.className='un-status checking';
+    clearTimeout(unTimer);
+    unTimer=setTimeout(async()=>{
+        const snap=await db.collection('nicknames').doc(val).get();
+        if(snap.exists){st.innerHTML='<i class="fa-solid fa-xmark"></i> Non disponibile';st.className='un-status error';inp.className='un-input error'}
+        else{st.innerHTML=`<i class="fa-solid fa-check"></i> @${val} è disponibile!`;st.className='un-status ok';inp.className='un-input ok';unValid=true;btn.disabled=false}
+    },500);
+}
+async function claimUN(){
+    const val=document.getElementById('un-input').value;
+    if(!unValid||!ME) return;
+    const btn=document.getElementById('btn-claim');
+    btn.disabled=true;btn.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i>';
+    try{
+        const snap=await db.collection('nicknames').doc(val).get();
+        if(snap.exists){toast('Username preso. Scegline un altro.','error');btn.disabled=false;btn.innerHTML='<i class="fa-solid fa-rocket"></i> Reclama @username';return}
+        await db.collection('nicknames').doc(val).set({uid:ME.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+        await db.collection('users').doc(ME.uid).update({username:val});
+        myUsername=val;
+        document.getElementById('sidebar-handle').textContent=`@${val}`;
+        document.getElementById('usernameModal').classList.remove('open');
+        toast(`Benvenuto su AuraVerse, @${val}! ✨`,'success');
+    }catch(e){toast('Errore: '+e.message,'error');btn.disabled=false;btn.innerHTML='<i class="fa-solid fa-rocket"></i> Reclama @username'}
+}
+document.getElementById('usernameModal').addEventListener('click',e=>{if(e.target===document.getElementById('usernameModal')&&myUsername)document.getElementById('usernameModal').classList.remove('open')});
+
+/* ═══════════════════════════════════════════════
+   MODALS VARI
+═══════════════════════════════════════════════ */
+function showVerifiedModal(){document.getElementById('verifiedModal').classList.add('open')}
+function closeVerifiedModal(){document.getElementById('verifiedModal').classList.remove('open')}
+document.getElementById('verifiedModal').addEventListener('click',e=>{if(e.target===document.getElementById('verifiedModal'))closeVerifiedModal()});
+function openAltroModal(){document.getElementById('altroModal').classList.add('open')}
+function closeAltroModal(){document.getElementById('altroModal').classList.remove('open')}
+document.getElementById('altroModal').addEventListener('click',e=>{if(e.target===document.getElementById('altroModal'))closeAltroModal()});
+document.getElementById('quoteModal').addEventListener('click',e=>{if(e.target===document.getElementById('quoteModal'))closeQuoteModal()});
+function closeListModal(){document.getElementById('listModal').classList.remove('open')}
+document.getElementById('listModal').addEventListener('click',e=>{if(e.target===document.getElementById('listModal'))closeListModal()});
+
+/* ═══════════════════════════════════════════════
+   IMAGE VIEWER & WATERMARK
+═══════════════════════════════════════════════ */
+let currentZoom = 1;
+function openImageViewer(url, authorHandle) {
+    const modal = document.getElementById('imageViewerModal');
+    const img = document.getElementById('viewer-img');
+    img.src = url;
+    currentZoom = 1;
+    img.style.transform = `scale(${currentZoom})`;
+    document.getElementById('btn-download-image').onclick = () => downloadWithWatermark(url, authorHandle);
+    modal.classList.add('open');
+    document.body.style.overflow = 'hidden';
+}
+function closeImageViewer() {
+    document.getElementById('imageViewerModal').classList.remove('open');
+    document.body.style.overflow = '';
+}
+function zoomImage(factor) {
+    currentZoom *= factor;
+    currentZoom = Math.min(Math.max(currentZoom, 0.5), 5);
+    document.getElementById('viewer-img').style.transform = `scale(${currentZoom})`;
+}
+async function downloadWithWatermark(url, author) {
+    toast("Generazione immagine...", "info");
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.src = url;
+    img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = img.width;
+        canvas.height = img.height;
+        ctx.drawImage(img, 0, 0);
+        const fontSize = Math.max(16, Math.floor(canvas.width / 45));
+        ctx.font = `600 ${fontSize}px Poppins, sans-serif`;
+        const text = `Da un post AuraVerse di @${author}`;
+        const metrics = ctx.measureText(text);
+        const textWidth = metrics.width;
+        const padding = fontSize * 0.8;
+        ctx.fillStyle = 'rgba(0,0,0,0.6)';
+        const x = canvas.width - textWidth - padding * 2 - 20;
+        const y = canvas.height - fontSize - padding * 2 - 20;
+        const w = textWidth + padding * 2;
+        const h = fontSize + padding * 2;
+        const r = 10;
+        ctx.beginPath();
+        ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'white';
+        ctx.fillText(text, canvas.width - textWidth - padding - 20, canvas.height - padding - 20);
+        const link = document.createElement('a');
+        link.download = `AuraVerse-${author}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        toast("Immagine scaricata!", "success");
+    };
+    img.onerror = () => toast("Impossibile generare l'immagine.", "error");
+}
+document.getElementById('imageViewerModal').onclick = (e) => {
+    if(e.target === document.getElementById('imageViewerModal') || e.target === document.getElementById('image-scroll-container')) closeImageViewer();
+};
+
+document.getElementById('image-scroll-container').addEventListener('wheel', (e) => {
+    if (document.getElementById('imageViewerModal').classList.contains('open')) {
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.1 : 0.9;
+        zoomImage(factor);
+    }
+}, { passive: false });
+
+function openPreferencesModal(){
+    document.querySelectorAll('.algo-option').forEach(b => b.classList.remove('active'));
+    document.getElementById('opt-' + activeAlgo).classList.add('active');
+    document.getElementById('preferencesModal').classList.add('open');
+}
+function closePreferencesModal(){document.getElementById('preferencesModal').classList.remove('open')}
+document.getElementById('preferencesModal').addEventListener('click',e=>{if(e.target===document.getElementById('preferencesModal'))closePreferencesModal()});
+
+document.getElementById('pensieroModal').addEventListener('click',e=>{if(e.target===document.getElementById('pensieroModal'))closePensieroModal()});
+document.getElementById('pensieroComposeModal').addEventListener('click',e=>{if(e.target===document.getElementById('pensieroComposeModal'))closePensieroComposeModal()});
+
+/* ═══════════════════════════════════════════════
+   SCROLL TO TOP
+═══════════════════════════════════════════════ */
+function setupScrollToTop(){
+    const btn=document.getElementById('scrollToTopBtn');
+    window.addEventListener('scroll',()=>{
+        const y=window.scrollY||document.documentElement.scrollTop;
+        if(y>400){btn.classList.add('visible')}
+        else{btn.classList.remove('visible')}
+    },{passive:true});
+}
+
+/* ═══════════════════════════════════════════════
+   MISC
+═══════════════════════════════════════════════ */
+function goToMyProfile(){
+    if(myUsername) window.location.href=`profile.html?user=${myUsername}`;
+    else{toast('Imposta prima un username!','error');document.getElementById('usernameModal').classList.add('open')}
+}
+document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){closeModal();closeVerifiedModal();closeQuoteModal();closePensieroModal();closePensieroComposeModal();closeImageViewer();closeListModal();closeAltroModal();closePreferencesModal()}
+    if(e.key==='n'&&!['TEXTAREA','INPUT'].includes(document.activeElement.tagName)) scrollToCompose();
+});
+document.addEventListener('click',e=>{
+    const picker=document.getElementById('gif-picker');
+    const btn=document.getElementById('gif-tool-btn');
+    if(picker&&!picker.contains(e.target)&&e.target!==btn&&!btn.contains(e.target)){
+        picker.style.display='none';gifPickerOpen=false;
+    }
+    hideMentionDropdown();
+});
+</script>
+</body>
+</html>
