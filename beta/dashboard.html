@@ -208,8 +208,9 @@
         .feed-loading{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 20px;gap:12px;color:var(--text-muted)}
         .spinner{width:26px;height:26px;border:2.5px solid var(--outline);border-top-color:var(--primary);border-radius:50%;animation:spin .7s linear infinite}
         @keyframes spin{to{transform:rotate(360deg)}}
-        .post-card{padding:16px 20px;border-bottom:1px solid var(--outline);display:flex;gap:13px;cursor:pointer;transition:background .18s;animation:fadeIn .35s ease both;position:relative}
+        .post-card{padding:16px 20px;border-bottom:1px solid var(--outline);display:flex;flex-direction:column;gap:0;cursor:pointer;transition:background .18s;animation:fadeIn .35s ease both;position:relative}
         .post-card:hover{background:var(--surface-hover)}
+        .post-card-main{display:flex;gap:13px;width:100%;min-width:0}
         .post-pinned-badge{display:inline-flex;align-items:center;gap:5px;font-size:.68rem;font-weight:700;color:var(--text-muted);margin-bottom:6px}
         .post-pinned-badge i{color:var(--primary)}
         @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
@@ -401,6 +402,16 @@
         .username-glyph{font-size:2.8rem;margin-bottom:16px;display:inline-block;background:var(--gradient-text);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
         .generic-modal h2{font-size:1.4rem;font-weight:900;margin-bottom:8px;letter-spacing:-.02em}
         .generic-modal p{font-size:.875rem;color:var(--text-muted);font-weight:300;margin-bottom:28px;line-height:1.7}
+        .external-link-modal{max-width:500px;padding:28px;text-align:left}
+        .external-link-icon{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;background:var(--danger-container);color:var(--danger);font-size:20px}
+        .external-link-modal h2{text-align:center;margin-bottom:10px}
+        .external-link-modal .external-warning{margin-bottom:18px;text-align:center}
+        .external-link-url{width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:11px 13px;border-radius:var(--r-s);border:1px solid var(--outline);background:var(--surface-2);color:var(--text);font-size:.78rem;font-weight:700;margin-bottom:18px;text-align:center}
+        .external-link-actions{display:flex;gap:10px}
+        .external-link-actions button{flex:1;padding:12px;border-radius:var(--r-full);font-family:'Poppins',sans-serif;font-size:.84rem;font-weight:800;cursor:pointer}
+        .external-link-cancel{border:1.5px solid var(--outline);background:var(--surface);color:var(--text)}
+        .external-link-confirm{border:none;background:var(--danger);color:#fff}
+        .post-content a,.modal-content a,.quote-text a{color:var(--primary);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;word-break:break-word}
         .un-wrap{position:relative;margin-bottom:10px}
         .un-at{position:absolute;left:16px;top:50%;transform:translateY(-50%);color:var(--primary);font-weight:800;font-size:1rem}
         .un-input{width:100%;padding:15px 15px 15px 32px;border-radius:var(--r-m);border:1.5px solid var(--outline-strong);background:var(--primary-container);color:var(--text);font-family:'Poppins',sans-serif;font-size:1rem;font-weight:600;outline:none;transition:var(--transition)}
@@ -640,6 +651,21 @@
     </div>
 </div>
 
+<!-- EXTERNAL LINK WARNING MODAL -->
+<div class="modal-overlay" id="externalLinkModal" onclick="if(event.target===this)closeExternalLinkModal()">
+    <div class="generic-modal external-link-modal" role="dialog" aria-modal="true" aria-labelledby="external-link-title">
+        <div class="external-link-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+        <h2 id="external-link-title">Stai lasciando Aura</h2>
+        <p class="external-warning">Questo link porta fuori da AuraVerse. Sei sicuro di voler continuare? Controlla attentamente che il sito sia ufficiale e verificato. Aura non è responsabile per contenuti, truffe, malware o danni causati da siti esterni.</p>
+        <div class="external-link-url" id="external-link-url"></div>
+        <div style="font-size:.72rem;color:var(--text-muted);text-align:center;margin:-10px 0 18px">Dominio: <strong id="external-link-domain"></strong></div>
+        <div class="external-link-actions">
+            <button class="external-link-cancel" onclick="closeExternalLinkModal()">Annulla</button>
+            <button class="external-link-confirm" onclick="confirmExternalLink()">Continua</button>
+        </div>
+    </div>
+</div>
+
 <!-- IMAGE VIEWER MODAL -->
 <div class="modal-overlay" id="imageViewerModal">
     <div class="image-viewer-content">
@@ -870,10 +896,43 @@ function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').
 function fmt(txt){
     if(!txt) return '';
     let s=esc(txt);
+    s=s.replace(/(https?:\/\/[^\s<]+|www\.[^\s<]+)/gi,(match)=>{
+        const href=match.startsWith('www.')?'https://'+match:match;
+        let safe=false;
+        try{const u=new URL(href);safe=(u.protocol==='http:'||u.protocol==='https:')&&!!u.hostname}catch(e){}
+        if(!safe) return esc(match);
+        const label=esc(match).replace(/[),.!?]+$/,'');
+        return `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer" onclick="event.preventDefault();event.stopPropagation();openExternalLinkModal('${encodeURIComponent(href)}')">${label}</a>`;
+    });
     s=s.replace(/(#\w+)/g,'<span class="hashtag" onclick="event.stopPropagation();searchTag(\'$1\')">$1</span>');
     s=s.replace(/(@\w+)/g,'<span class="mention" onclick="event.stopPropagation();goUser(\'$1\')">$1</span>');
     s=s.replace(/\n/g,'<br>');
     return s;
+}
+
+let pendingExternalUrl='';
+function openExternalLinkModal(encodedUrl){
+    let url;
+    try{url=decodeURIComponent(encodedUrl)}catch(e){toast('Link non valido','error');return}
+    let parsed;
+    try{parsed=new URL(url)}catch(e){toast('Link non valido','error');return}
+    if(parsed.protocol!=='http:'&&parsed.protocol!=='https:')return;
+    pendingExternalUrl=parsed.href;
+    document.getElementById('external-link-domain').textContent=parsed.hostname;
+    document.getElementById('external-link-url').textContent=parsed.href;
+    document.getElementById('externalLinkModal').classList.add('open');
+    document.body.style.overflow='hidden';
+}
+function closeExternalLinkModal(){
+    document.getElementById('externalLinkModal').classList.remove('open');
+    pendingExternalUrl='';
+    document.body.style.overflow=document.getElementById('postModal').classList.contains('open')?'hidden':'';
+}
+function confirmExternalLink(){
+    if(!pendingExternalUrl)return;
+    const url=pendingExternalUrl;
+    closeExternalLinkModal();
+    window.open(url,'_blank','noopener,noreferrer');
 }
 function ago(d){
     const s=Math.floor((Date.now()-d)/1000);
@@ -1055,13 +1114,17 @@ async function loadPensieri(){
 
     let pensieri=[];
     try{
-        const snap=await db.collection('pensieri')
-            .where('uid','in',uidsToFetch)
+        const uidGroups=[];
+        for(let i=0;i<uidsToFetch.length;i+=10) uidGroups.push(uidsToFetch.slice(i,i+10));
+        const snapshots=await Promise.all(uidGroups.map(uids=>db.collection('pensieri')
+            .where('uid','in',uids)
             .where('timestamp','>',cutoff)
             .orderBy('timestamp','desc')
             .limit(40)
-            .get();
-        snap.forEach(doc=>pensieri.push({id:doc.id,...doc.data()}));
+            .get()));
+        snapshots.forEach(snap=>snap.forEach(doc=>pensieri.push({id:doc.id,...doc.data()})));
+        pensieri.sort((a,b)=>b.timestamp.toMillis()-a.timestamp.toMillis());
+        pensieri=pensieri.slice(0,40);
     }catch(e){
         console.error("Errore caricamento pensieri:", e);
     }
@@ -1630,7 +1693,8 @@ function buildCard(data,delay=0,pinned=false){
     }
 
     card.innerHTML=`
-        ${pinned?`<div style="width:100%;margin-bottom:6px"><div class="post-pinned-badge"><i class="fa-solid fa-thumbtack"></i> Post fissato</div></div>`:''}
+        ${pinned?`<div class="post-pinned-badge"><i class="fa-solid fa-thumbtack"></i> Post fissato</div>`:''}
+        <div class="post-card-main">
         <img class="post-avatar" src="${esc(avatar)}" onerror="this.src='images/default.png'" alt="" onclick="event.stopPropagation();window.location.href='profile.html?user=${safeAttr(handle)}'">
         <div class="post-body">
             <div class="post-header">
@@ -1667,6 +1731,7 @@ function buildCard(data,delay=0,pinned=false){
                     <i class="fa-${isLiked?'solid':'regular'} fa-heart"></i><span>${data.likesCount||0}</span>
                 </button>
             </div>
+        </div>
         </div>`;
 
     card.addEventListener('click',()=>openPost(data.id));
@@ -1952,15 +2017,18 @@ function positionDropdown(menu, rect){
     menu.style.display='block';
     const mw = menu.offsetWidth || 200;
     const mh = menu.offsetHeight || 100;
+    const sidebar=document.querySelector('.sidebar-left');
+    const sidebarRect=sidebar?.getBoundingClientRect();
+    const bottomLimit=sidebar && getComputedStyle(sidebar).position==='fixed'?sidebarRect.top-8:window.innerHeight-8;
     let left = rect.right - mw;
     if (left + mw > window.innerWidth - 8) left = rect.left;
     if (left < 8) left = 8;
     if (left + mw > window.innerWidth - 8) left = window.innerWidth - mw - 8;
     let top = rect.bottom + 8;
-    if (top + mh > window.innerHeight - 8) top = rect.top - mh - 8;
+    if (top + mh > bottomLimit) top = rect.top - mh - 8;
     if (top < 8) top = 8;
     menu.style.left = Math.max(8, Math.min(left, window.innerWidth - mw - 8)) + 'px';
-    menu.style.top = Math.max(8, Math.min(top, window.innerHeight - mh - 8)) + 'px';
+    menu.style.top = Math.max(8, Math.min(top, bottomLimit - mh)) + 'px';
     menu.style.right = 'auto';
 }
 function closePostMenu(postId){

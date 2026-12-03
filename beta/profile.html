@@ -249,6 +249,16 @@
         .username-glyph{font-size:3.2rem;margin-bottom:16px;display:inline-block;color:var(--primary)}
         .generic-modal h2{font-size:1.4rem;font-weight:900;margin-bottom:8px;letter-spacing:-.02em}
         .generic-modal p{font-size:.875rem;color:var(--text-muted);font-weight:300;margin-bottom:28px;line-height:1.7}
+        .external-link-modal{max-width:500px;padding:28px;text-align:left}
+        .external-link-icon{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;background:var(--danger-container);color:var(--danger);font-size:20px}
+        .external-link-modal h2{text-align:center;margin-bottom:10px}
+        .external-link-modal .external-warning{margin-bottom:18px;text-align:center}
+        .external-link-url{width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:11px 13px;border-radius:var(--r-s);border:1px solid var(--outline);background:var(--surface-2);color:var(--text);font-size:.78rem;font-weight:700;margin-bottom:18px;text-align:center}
+        .external-link-actions{display:flex;gap:10px}
+        .external-link-actions button{flex:1;padding:12px;border-radius:var(--r-full);font-family:'Poppins',sans-serif;font-size:.84rem;font-weight:800;cursor:pointer}
+        .external-link-cancel{border:1.5px solid var(--outline);background:var(--surface);color:var(--text)}
+        .external-link-confirm{border:none;background:var(--danger);color:#fff}
+        .post-content a,.modal-content a{color:var(--primary);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;word-break:break-word}
         .btn-claim{width:100%;padding:15px;border-radius:var(--r-full);background:var(--gradient);color:#fff;border:none;font-weight:800;font-size:.95rem;cursor:pointer;font-family:'Poppins',sans-serif;box-shadow:var(--el-2);transition:var(--transition)}
         .btn-claim:hover{transform:translateY(-1px)}
 
@@ -388,6 +398,21 @@
     </div>
 </div>
 
+<!-- EXTERNAL LINK WARNING MODAL -->
+<div class="modal-overlay" id="externalLinkModal" onclick="if(event.target===this)closeExternalLinkModal()">
+    <div class="generic-modal external-link-modal" role="dialog" aria-modal="true" aria-labelledby="external-link-title">
+        <div class="external-link-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+        <h2 id="external-link-title">Stai lasciando Aura</h2>
+        <p class="external-warning">Questo link porta fuori da AuraVerse. Sei sicuro di voler continuare? Controlla attentamente che il sito sia ufficiale e verificato. Aura non è responsabile per contenuti, truffe, malware o danni causati da siti esterni.</p>
+        <div class="external-link-url" id="external-link-url"></div>
+        <div style="font-size:.72rem;color:var(--text-muted);text-align:center;margin:-10px 0 18px">Dominio: <strong id="external-link-domain"></strong></div>
+        <div class="external-link-actions">
+            <button class="external-link-cancel" onclick="closeExternalLinkModal()">Annulla</button>
+            <button class="external-link-confirm" onclick="confirmExternalLink()">Continua</button>
+        </div>
+    </div>
+</div>
+
 <!-- IMAGE VIEWER MODAL -->
 <div class="modal-overlay" id="imageViewerModal">
     <div class="image-viewer-content">
@@ -488,10 +513,43 @@ let postCount = 0;
 const esc = s => String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 function safeAttr(s){return esc(s).replace(/\n/g,' ')}
 function fmtContent(t) {
-    return esc(t)
+    let s=esc(t);
+    s=s.replace(/(https?:\/\/[^\s<]+|www\.[^\s<]+)/gi,(match)=>{
+        const href=match.startsWith('www.')?'https://'+match:match;
+        let safe=false;
+        try{const u=new URL(href);safe=(u.protocol==='http:'||u.protocol==='https:')&&!!u.hostname}catch(e){}
+        if(!safe) return esc(match);
+        const label=esc(match).replace(/[),.!?]+$/,'');
+        return `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer" onclick="event.preventDefault();event.stopPropagation();openExternalLinkModal('${encodeURIComponent(href)}')">${label}</a>`;
+    });
+    return s
         .replace(/(#[\w\u00C0-\u017E]+)/g,'<span class="hashtag" onclick="event.stopPropagation();goTag(\'$1\')">$1</span>')
         .replace(/(@\w+)/g,'<span class="mention" onclick="event.stopPropagation();goUser(\'$1\')">$1</span>')
         .replace(/\n/g,'<br>');
+}
+let pendingExternalUrl='';
+function openExternalLinkModal(encodedUrl){
+    let url;
+    try{url=decodeURIComponent(encodedUrl)}catch(e){toast('Link non valido','error');return}
+    let parsed;
+    try{parsed=new URL(url)}catch(e){toast('Link non valido','error');return}
+    if(parsed.protocol!=='http:'&&parsed.protocol!=='https:')return;
+    pendingExternalUrl=parsed.href;
+    document.getElementById('external-link-domain').textContent=parsed.hostname;
+    document.getElementById('external-link-url').textContent=parsed.href;
+    document.getElementById('externalLinkModal').classList.add('open');
+    document.body.style.overflow='hidden';
+}
+function closeExternalLinkModal(){
+    document.getElementById('externalLinkModal').classList.remove('open');
+    pendingExternalUrl='';
+    document.body.style.overflow=document.getElementById('postModal').classList.contains('open')?'hidden':'';
+}
+function confirmExternalLink(){
+    if(!pendingExternalUrl)return;
+    const url=pendingExternalUrl;
+    closeExternalLinkModal();
+    window.open(url,'_blank','noopener,noreferrer');
 }
 function goTag(tag){ window.location.href = 'dashboard.html?search=' + encodeURIComponent(tag); }
 function goUser(mention){ window.location.href = 'profile.html?user=' + mention.replace('@',''); }
